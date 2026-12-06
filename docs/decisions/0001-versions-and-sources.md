@@ -8,6 +8,8 @@ Every tool, runtime and dependency uses the latest LTS release. When a tool has 
 
 When two latest versions do not fit each other, we take the newest version that every tool supports by its own documented range. We record the conflict here and add a line to the roadmap.
 
+Version 0.2.0 read every entry below again and added its own tools: see [0008](0008-wave-2-versions-and-sources.md).
+
 ## Runtime
 
 | Item | Version | Source | Read |
