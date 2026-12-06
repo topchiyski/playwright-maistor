@@ -50,13 +50,14 @@ describe('isFirstPartyRequest', () => {
 });
 
 describe('isSiteServiceRequest', () => {
-  test('the named list holds only the site security check', () => {
-    expect(siteServiceHosts).toEqual(['challenges.cloudflare.com']);
+  test('the named list holds only the hosts of the site security check', () => {
+    expect(siteServiceHosts).toEqual(['challenges.cloudflare.com', 'brunhild.challenges.cloudflare.com']);
   });
 
-  test('lets the site security check through by its exact host name', () => {
+  test('lets the site security check through by its exact host names', () => {
     expect(isSiteServiceRequest('https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/orchestrate', siteServiceHosts)).toBe(true);
     expect(isSiteServiceRequest('https://CHALLENGES.cloudflare.com/turnstile', siteServiceHosts)).toBe(true);
+    expect(isSiteServiceRequest('https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/flow', siteServiceHosts)).toBe(true);
   });
 
   test('does not let other hosts of the same company, subdomains or look-alikes through', () => {

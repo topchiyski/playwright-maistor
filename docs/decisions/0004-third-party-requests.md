@@ -27,7 +27,7 @@ The first CI run of the sample suite, on a GitHub runner, failed two tests. In b
 
 The blocker was breaking the site's own security check. That check is part of how the site is served, not an ad or a tracker, so it is now allowed:
 
-- `siteServiceHosts` in `src/network/host-rules.ts` is a short, named list of hosts that work for the site. Today it holds one entry, `challenges.cloudflare.com`. Each entry has a comment saying why.
+- `siteServiceHosts` in `src/network/host-rules.ts` is a short, named list of hosts that work for the site. It holds two entries, `challenges.cloudflare.com` and, since 0.2.0, `brunhild.challenges.cloudflare.com`, a host the same check asked for on a GitHub runner ([0002](0002-sample-site.md)). Each entry has a comment saying why. Other subdomains stay blocked.
 - A service host must match exactly. Subdomains, other hosts of the same company (such as `static.cloudflareinsights.com`, which is analytics and stays blocked) and look-alikes do not match. Unit tests in `tests/unit/host-rules.test.ts` cover this.
 - `blockThirdPartyRequests` takes the list as an argument. The sample suite passes `siteServiceHosts`; the self-tests pass an empty list, because the local pages use no site services. A self-test checks that a named service host goes through while the other planted host stays blocked, without leaving the machine.
 

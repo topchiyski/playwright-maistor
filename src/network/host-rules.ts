@@ -32,8 +32,10 @@ export function isFirstPartyRequest(address: string, firstPartyDomains: readonly
  * decision (docs/decisions/0004), never an ad, a tracker or analytics.
  * - challenges.cloudflare.com: the site's own security check. It must be able to run as the site intends;
  *   blocking it shows a check page instead of the shop.
+ * - brunhild.challenges.cloudflare.com: a host the same check asked for on a GitHub runner
+ *   (docs/decisions/0002). Named exactly, like the first; other subdomains stay blocked.
  */
-export const siteServiceHosts: readonly string[] = ['challenges.cloudflare.com'];
+export const siteServiceHosts: readonly string[] = ['challenges.cloudflare.com', 'brunhild.challenges.cloudflare.com'];
 
 /** True when the request's host is exactly one of `serviceHosts`: no subdomains and no look-alikes. */
 export function isSiteServiceRequest(address: string, serviceHosts: readonly string[]): boolean {
