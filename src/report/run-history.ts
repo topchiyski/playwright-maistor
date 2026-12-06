@@ -121,8 +121,8 @@ export interface Trends {
 }
 
 function passRateOf(entry: HistoryEntry): number | undefined {
-  const ran = entry.passed + entry.failed + entry.flaky;
-  return ran === 0 ? undefined : Math.round(((entry.passed + entry.flaky) / ran) * 1000) / 10;
+  const testsThatRan = entry.passed + entry.failed + entry.flaky;
+  return testsThatRan === 0 ? undefined : Math.round(((entry.passed + entry.flaky) / testsThatRan) * 1000) / 10;
 }
 
 export function computeTrends(history: RunHistory): Trends {

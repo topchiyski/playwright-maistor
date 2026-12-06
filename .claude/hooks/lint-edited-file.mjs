@@ -7,14 +7,14 @@ import path from 'node:path';
 
 const lintedExtensions = new Set(['.ts', '.mts', '.js', '.mjs']);
 
-const chunks = [];
+const inputChunks = [];
 for await (const chunk of process.stdin) {
-  chunks.push(chunk);
+  inputChunks.push(chunk);
 }
 
 let filePath;
 try {
-  filePath = JSON.parse(Buffer.concat(chunks).toString('utf8'))?.tool_input?.file_path;
+  filePath = JSON.parse(Buffer.concat(inputChunks).toString('utf8'))?.tool_input?.file_path;
 } catch {
   process.exit(0);
 }
@@ -28,9 +28,9 @@ if (relativePath.startsWith('..') || path.isAbsolute(relativePath) || relativePa
   process.exit(0);
 }
 
-const eslint = path.join(projectRoot, 'node_modules', 'eslint', 'bin', 'eslint.js');
-const result = spawnSync(process.execPath, [eslint, '--fix', '--no-warn-ignored', relativePath], { cwd: projectRoot, encoding: 'utf8' });
-if (result.status !== 0) {
-  process.stderr.write(`ESLint found problems it could not fix in ${relativePath}:\n${result.stdout}${result.stderr}`);
+const eslintScriptPath = path.join(projectRoot, 'node_modules', 'eslint', 'bin', 'eslint.js');
+const eslintRun = spawnSync(process.execPath, [eslintScriptPath, '--fix', '--no-warn-ignored', relativePath], { cwd: projectRoot, encoding: 'utf8' });
+if (eslintRun.status !== 0) {
+  process.stderr.write(`ESLint found problems it could not fix in ${relativePath}:\n${eslintRun.stdout}${eslintRun.stderr}`);
   process.exit(2);
 }

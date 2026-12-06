@@ -129,14 +129,14 @@ function collectOutcomes(suiteValue: unknown, path: string, titlePath: readonly 
 /** Reads a parsed JSON report. Throws ResponseShapeError, naming the path, when a field is missing. */
 export function readPlaywrightJsonReport(report: unknown): RunResults {
   const root = readRecord(report, 'report');
-  const stats = readRecord(root['stats'], 'report.stats');
+  const reportStatistics = readRecord(root['stats'], 'report.stats');
   const outcomes: TestOutcome[] = [];
   readArray(root, 'suites', 'report').forEach((suite, index) => {
     collectOutcomes(suite, `report.suites[${String(index)}]`, undefined, outcomes);
   });
   return {
-    startTime: readString(stats, 'startTime', 'report.stats'),
-    durationMilliseconds: readNumber(stats, 'duration', 'report.stats'),
+    startTime: readString(reportStatistics, 'startTime', 'report.stats'),
+    durationMilliseconds: readNumber(reportStatistics, 'duration', 'report.stats'),
     outcomes,
   };
 }

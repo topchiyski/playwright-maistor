@@ -7,7 +7,7 @@
  */
 import { authenticationBody } from './wire/xray-wire';
 
-export type FetchFunction = (input: string, init: RequestInit) => Promise<Response>;
+export type FetchFunction = (address: string, requestOptions: RequestInit) => Promise<Response>;
 
 export interface XrayImportResult {
   readonly id: string;
@@ -42,7 +42,7 @@ export class XrayClient {
   readonly #baseAddress: URL;
   readonly #fetchFunction: FetchFunction;
 
-  public constructor(baseAddress: URL, fetchFunction: FetchFunction = (input, init) => fetch(input, init)) {
+  public constructor(baseAddress: URL, fetchFunction: FetchFunction = (address, requestOptions) => fetch(address, requestOptions)) {
     this.#baseAddress = baseAddress;
     this.#fetchFunction = fetchFunction;
   }

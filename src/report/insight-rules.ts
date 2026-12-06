@@ -55,15 +55,15 @@ export const insightRules: readonly InsightRule[] = [
     name: 'clean-run',
     description: 'Every test that ran passed on its first attempt.',
     evaluate: ({ statistics: { totals } }) => {
-      const ran = totals.passed + totals.failed + totals.flaky;
-      if (ran === 0 || totals.failed > 0 || totals.flaky > 0) {
+      const testsThatRan = totals.passed + totals.failed + totals.flaky;
+      if (testsThatRan === 0 || totals.failed > 0 || totals.flaky > 0) {
         return [];
       }
       return [{
         rule: 'clean-run',
         kind: 'takeaway',
-        text: `All ${plural(ran, 'test', 'tests')} that ran passed on the first attempt. No retry was needed.`,
-        evidence: { passed: String(totals.passed), ran: String(ran) },
+        text: `All ${plural(testsThatRan, 'test', 'tests')} that ran passed on the first attempt. No retry was needed.`,
+        evidence: { passed: String(totals.passed), ran: String(testsThatRan) },
       }];
     },
   },
@@ -146,12 +146,12 @@ export const insightRules: readonly InsightRule[] = [
     description: `Among ${String(minimumTestsForShare)} or more tests, one takes at least ${String(largeSharePercent)}% of all test time and at least twice its fair share.`,
     evaluate: ({ statistics: { durations, totals } }) => {
       const slowestTest = durations.slowest[0];
-      const ran = totals.passed + totals.failed + totals.flaky;
-      if (slowestTest === undefined || durations.testTimeMilliseconds === 0 || ran < minimumTestsForShare) {
+      const testsThatRan = totals.passed + totals.failed + totals.flaky;
+      if (slowestTest === undefined || durations.testTimeMilliseconds === 0 || testsThatRan < minimumTestsForShare) {
         return [];
       }
       const sharePercent = (slowestTest.durationMilliseconds / durations.testTimeMilliseconds) * 100;
-      const fairSharePercent = 100 / ran;
+      const fairSharePercent = 100 / testsThatRan;
       if (sharePercent < largeSharePercent || sharePercent < 2 * fairSharePercent) {
         return [];
       }
@@ -237,12 +237,15 @@ export const insightRules: readonly InsightRule[] = [
         return [];
       }
       const latest = trends.points.at(-1)?.runDurationMilliseconds;
-      const earlier = trends.points.slice(0, -1).map((point) => point.runDurationMilliseconds).sort((first, second) => first - second);
-      const middle = earlier[Math.floor((earlier.length - 1) / 2)];
-      if (latest === undefined || middle === undefined || middle === 0) {
+      const earlierRunDurations = trends.points
+        .slice(0, -1)
+        .map((point) => point.runDurationMilliseconds)
+        .sort((first, second) => first - second);
+      const typicalEarlierDuration = earlierRunDurations[Math.floor((earlierRunDurations.length - 1) / 2)];
+      if (latest === undefined || typicalEarlierDuration === undefined || typicalEarlierDuration === 0) {
         return [];
       }
-      const changePercent = ((latest - middle) / middle) * 100;
+      const changePercent = ((latest - typicalEarlierDuration) / typicalEarlierDuration) * 100;
       if (Math.abs(changePercent) < durationChangePercent) {
         return [];
       }
@@ -250,7 +253,7 @@ export const insightRules: readonly InsightRule[] = [
         rule: 'run-time-change',
         kind: 'insight',
         text: `The latest nightly run took ${Math.abs(changePercent).toFixed(0)}% ${changePercent > 0 ? 'longer' : 'less time'} than the typical earlier one${trends.caution === undefined ? '' : `, ${trends.caution}`}.`,
-        evidence: { latest: formatSeconds(latest), typicalEarlier: formatSeconds(middle) },
+        evidence: { latest: formatSeconds(latest), typicalEarlier: formatSeconds(typicalEarlierDuration) },
       }];
     },
   },

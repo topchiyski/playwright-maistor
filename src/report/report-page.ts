@@ -88,8 +88,8 @@ export function reportMetrics(statistics: RunStatistics, trends: Trends): Readon
   for (const tag of statistics.byTag) {
     addCounts(metrics, `tag.${tag.name}`, tag);
   }
-  statistics.durations.slowest.forEach((timed, index) => {
-    metrics[`slowest.${String(index + 1)}.duration`] = formatDuration(timed.durationMilliseconds);
+  statistics.durations.slowest.forEach((slowTest, index) => {
+    metrics[`slowest.${String(index + 1)}.duration`] = formatDuration(slowTest.durationMilliseconds);
   });
   statistics.failureGroups.forEach((group, index) => {
     metrics[`failureGroup.${String(index + 1)}.tests`] = String(group.tests.length);
@@ -98,7 +98,7 @@ export function reportMetrics(statistics: RunStatistics, trends: Trends): Readon
 }
 
 /** One number on the page, tied to its metric name. */
-function shown(metrics: Readonly<Record<string, string>>, name: string): string {
+function renderMetric(metrics: Readonly<Record<string, string>>, name: string): string {
   const value = metrics[name];
   if (value === undefined) {
     throw new Error(`The page asked for an unknown metric: ${name}.`);
@@ -121,13 +121,13 @@ function renderStatusBar(totals: StatusCounts): string {
 
 function renderHeadline(statistics: RunStatistics, metrics: Readonly<Record<string, string>>): string {
   const tile = (status: string, label: string, metric: string): string =>
-    `<div class="tile ${status}"><div class="number">${shown(metrics, metric)}</div><div class="quiet small">${label}</div></div>`;
+    `<div class="tile ${status}"><div class="number">${renderMetric(metrics, metric)}</div><div class="quiet small">${label}</div></div>`;
   return `<section aria-labelledby="headline-title">
   <h2 id="headline-title">This run at a glance</h2>
   <div class="headline">
     <div class="card pass-rate">
       <div class="quiet small">Pass rate, first attempt or retry</div>
-      <div class="number">${shown(metrics, 'totals.passRate')}</div>
+      <div class="number">${renderMetric(metrics, 'totals.passRate')}</div>
       <div class="quiet small">of the tests that ran; skipped tests are left out</div>
     </div>
     <div class="card">
@@ -191,7 +191,7 @@ function sparkline(points: readonly TrendPoint[], valueOf: (point: TrendPoint) =
 
 function renderTrends(trends: Trends, metrics: Readonly<Record<string, string>>): string {
   const caution = trends.caution === undefined ? '' : ` <strong>(${escapeHtml(trends.caution)})</strong>`;
-  const intro = `<p class="quiet small">Nightly runs only: ${shown(metrics, 'trends.nightlyRuns')} so far${caution}. Runs started by hand are kept in the history but left out of the trends.</p>`;
+  const intro = `<p class="quiet small">Nightly runs only: ${renderMetric(metrics, 'trends.nightlyRuns')} so far${caution}. Runs started by hand are kept in the history but left out of the trends.</p>`;
   if (!trends.canDraw) {
     return `<section aria-labelledby="trends-title">
   <h2 id="trends-title">Trends across nightly runs</h2>
@@ -223,7 +223,7 @@ function renderTrends(trends: Trends, metrics: Readonly<Record<string, string>>)
 function renderCountsTable(caption: string, prefix: string, rows: readonly NamedCounts[], metrics: Readonly<Record<string, string>>): string {
   const body = rows
     .map((row) => {
-      const cell = (field: string): string => `<td class="number">${shown(metrics, `${prefix}.${row.name}.${field}`)}</td>`;
+      const cell = (field: string): string => `<td class="number">${renderMetric(metrics, `${prefix}.${row.name}.${field}`)}</td>`;
       return `<tr><th scope="row">${escapeHtml(row.name)}</th>${cell('tests')}${cell('passed')}${cell('flaky')}${cell('failed')}${cell('skipped')}${cell('passRate')}</tr>`;
     })
     .join('');
@@ -249,12 +249,12 @@ function renderBreakdowns(statistics: RunStatistics, metrics: Readonly<Record<st
 function renderTime(statistics: RunStatistics, metrics: Readonly<Record<string, string>>): string {
   const longest = statistics.durations.slowest[0]?.durationMilliseconds ?? 0;
   const bars = statistics.durations.slowest
-    .map((timed, index) => {
-      const width = longest === 0 ? 0 : (timed.durationMilliseconds / longest) * 100;
+    .map((slowTest, index) => {
+      const width = longest === 0 ? 0 : (slowTest.durationMilliseconds / longest) * 100;
       return `<div class="bar-row">
-      <div><div class="small">${escapeHtml(timed.title)} <span class="quiet">(${escapeHtml(timed.projectName)})</span></div>
+      <div><div class="small">${escapeHtml(slowTest.title)} <span class="quiet">(${escapeHtml(slowTest.projectName)})</span></div>
       <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${width.toFixed(1)}%"></div></div></div>
-      <div class="number small">${shown(metrics, `slowest.${String(index + 1)}.duration`)}</div>
+      <div class="number small">${renderMetric(metrics, `slowest.${String(index + 1)}.duration`)}</div>
     </div>`;
     })
     .join('');
@@ -269,12 +269,12 @@ function renderTime(statistics: RunStatistics, metrics: Readonly<Record<string, 
       <h3>Durations and retries</h3>
       <table>
         <tbody>
-          <tr><th scope="row">Test time, all tests added up</th><td class="number">${shown(metrics, 'durations.testTime')}</td></tr>
-          <tr><th scope="row">Median test</th><td class="number">${shown(metrics, 'durations.median')}</td></tr>
-          <tr><th scope="row">95th percentile</th><td class="number">${shown(metrics, 'durations.percentile95')}</td></tr>
-          <tr><th scope="row">Tests retried</th><td class="number">${shown(metrics, 'retries.testsRetried')}</td></tr>
-          <tr><th scope="row">Retry attempts</th><td class="number">${shown(metrics, 'retries.retryAttempts')}</td></tr>
-          <tr><th scope="row">Time spent on attempts that were retried</th><td class="number">${shown(metrics, 'retries.retryCost')}</td></tr>
+          <tr><th scope="row">Test time, all tests added up</th><td class="number">${renderMetric(metrics, 'durations.testTime')}</td></tr>
+          <tr><th scope="row">Median test</th><td class="number">${renderMetric(metrics, 'durations.median')}</td></tr>
+          <tr><th scope="row">95th percentile</th><td class="number">${renderMetric(metrics, 'durations.percentile95')}</td></tr>
+          <tr><th scope="row">Tests retried</th><td class="number">${renderMetric(metrics, 'retries.testsRetried')}</td></tr>
+          <tr><th scope="row">Retry attempts</th><td class="number">${renderMetric(metrics, 'retries.retryAttempts')}</td></tr>
+          <tr><th scope="row">Time spent on attempts that were retried</th><td class="number">${renderMetric(metrics, 'retries.retryCost')}</td></tr>
         </tbody>
       </table>
       <p class="quiet small">A test's time includes all its attempts. The 95th percentile uses the nearest rank.</p>
@@ -288,7 +288,7 @@ function renderProblems(statistics: RunStatistics, metrics: Readonly<Record<stri
     .map((group, index) => {
       const tests = group.tests.map((test) => `<li>${escapeHtml(test.title)} <span class="quiet">(${escapeHtml(test.projectName)})</span></li>`).join('');
       return `<details>
-      <summary>${shown(metrics, `failureGroup.${String(index + 1)}.tests`)} failed with: <code>${escapeHtml(group.example)}</code></summary>
+      <summary>${renderMetric(metrics, `failureGroup.${String(index + 1)}.tests`)} failed with: <code>${escapeHtml(group.example)}</code></summary>
       <ul>${tests}</ul>
     </details>`;
     })
@@ -300,12 +300,12 @@ function renderProblems(statistics: RunStatistics, metrics: Readonly<Record<stri
   <h2 id="problems-title">Failures and flaky tests</h2>
   <div class="breakdowns">
     <div class="card">
-      <h3>Failure groups: ${shown(metrics, 'failureGroups.count')}</h3>
+      <h3>Failure groups: ${renderMetric(metrics, 'failureGroups.count')}</h3>
       <p class="quiet small">Failures whose first error line differs only in numbers share a group.</p>
       ${groups === '' ? '<p>No test failed.</p>' : groups}
     </div>
     <div class="card">
-      <h3>Passed only on a retry: ${shown(metrics, 'flaky.count')}</h3>
+      <h3>Passed only on a retry: ${renderMetric(metrics, 'flaky.count')}</h3>
       ${flaky === '' ? '<p>No flaky test in this run.</p>' : `<ul>${flaky}</ul>`}
     </div>
   </div>

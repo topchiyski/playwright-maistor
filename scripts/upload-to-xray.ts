@@ -15,12 +15,12 @@ if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
-const result = readXraySettings(process.env);
-if (result.kind === 'off') {
-  console.log(`Xray upload skipped: ${result.reason}.`);
+const uploadSwitch = readXraySettings(process.env);
+if (uploadSwitch.kind === 'off') {
+  console.log(`Xray upload skipped: ${uploadSwitch.reason}.`);
 } else {
-  await uploadRunResults(result.settings, {
-    client: new XrayClient(result.settings.baseAddress),
+  await uploadRunResults(uploadSwitch.settings, {
+    client: new XrayClient(uploadSwitch.settings.baseAddress),
     readResultFile: (filePath) => (existsSync(filePath) ? readFileSync(filePath, 'utf8') : undefined),
     log: (line) => {
       console.log(line);

@@ -48,7 +48,7 @@ const commit = options.commit ?? '';
 if (!/^[0-9a-f]{7,40}$/.test(commit)) {
   throw new Error('--commit must be a commit hash.');
 }
-const output = options.output;
+const siteFolder = options.output;
 const themeStyles = readFileSync(new URL('../src/report/theme.css', import.meta.url), 'utf8');
 
 // The run and its numbers.
@@ -56,55 +56,56 @@ const statistics = computeRunStatistics(readPlaywrightJsonReport(JSON.parse(read
 
 // The history: the published one, or a new one, with this run added.
 const previousHistoryFile = options['previous-history'];
-const previousText = previousHistoryFile !== undefined && existsSync(previousHistoryFile) ? readFileSync(previousHistoryFile, 'utf8') : undefined;
-const { history: previousHistory, notice } = readHistory(previousText);
+const previousHistoryText =
+  previousHistoryFile !== undefined && existsSync(previousHistoryFile) ? readFileSync(previousHistoryFile, 'utf8') : undefined;
+const { history: previousHistory, notice: historyNotice } = readHistory(previousHistoryText);
 const history = appendToHistory(previousHistory, summarizeRun(statistics, trigger, commit));
 const trends = computeTrends(history);
 const findings = evaluateInsightRules(statistics, trends);
 
-mkdirSync(path.join(output, 'custom'), { recursive: true });
-mkdirSync(path.join(output, 'history'), { recursive: true });
+mkdirSync(path.join(siteFolder, 'custom'), { recursive: true });
+mkdirSync(path.join(siteFolder, 'history'), { recursive: true });
 writeFileSync(
-  path.join(output, 'custom', 'index.html'),
-  renderReportPage({ statistics, trends, findings, historyNotice: notice, trigger, commit, repositoryAddress: options.repository, themeStyles }),
+  path.join(siteFolder, 'custom', 'index.html'),
+  renderReportPage({ statistics, trends, findings, historyNotice, trigger, commit, repositoryAddress: options.repository, themeStyles }),
 );
-writeFileSync(path.join(output, 'custom', 'metrics.json'), `${JSON.stringify(reportMetrics(statistics, trends), undefined, 2)}\n`);
-writeFileSync(path.join(output, 'history', 'history.json'), `${JSON.stringify(history, undefined, 2)}\n`);
+writeFileSync(path.join(siteFolder, 'custom', 'metrics.json'), `${JSON.stringify(reportMetrics(statistics, trends), undefined, 2)}\n`);
+writeFileSync(path.join(siteFolder, 'history', 'history.json'), `${JSON.stringify(history, undefined, 2)}\n`);
 
 // Playwright's standard report, unchanged.
 if (existsSync(options['standard-report'])) {
-  cpSync(options['standard-report'], path.join(output, 'standard'), { recursive: true });
+  cpSync(options['standard-report'], path.join(siteFolder, 'standard'), { recursive: true });
 }
 
 // The mutation report and its badge, when this run made one.
 let scorePercent: number | undefined;
-const mutationJson = path.join(options['mutation-report'], 'mutation.json');
-if (existsSync(mutationJson)) {
-  scorePercent = mutationScorePercent(countMutants(JSON.parse(readFileSync(mutationJson, 'utf8')) as unknown));
+const mutationReportPath = path.join(options['mutation-report'], 'mutation.json');
+if (existsSync(mutationReportPath)) {
+  scorePercent = mutationScorePercent(countMutants(JSON.parse(readFileSync(mutationReportPath, 'utf8')) as unknown));
   const strykerConfiguration = JSON.parse(readFileSync(options['stryker-config'], 'utf8')) as { thresholds: { high: number; low: number } };
-  cpSync(options['mutation-report'], path.join(output, 'mutation'), { recursive: true });
+  cpSync(options['mutation-report'], path.join(siteFolder, 'mutation'), { recursive: true });
   // StrykerJS records the folder it ran in (projectRoot, and paths in error stacks); the site never
   // carries the build machine's folder, in any of the forms it is written in.
   const projectRoot = process.cwd();
   const rootForms = [JSON.stringify(projectRoot).slice(1, -1), projectRoot, projectRoot.replaceAll('\\', '/')];
   for (const fileName of ['index.html', 'mutation.json']) {
-    const filePath = path.join(output, 'mutation', fileName);
+    const filePath = path.join(siteFolder, 'mutation', fileName);
     if (existsSync(filePath)) {
-      const text = readFileSync(filePath, 'utf8');
-      writeFileSync(filePath, rootForms.reduce((result, form) => result.replaceAll(form, '.'), text));
+      const reportText = readFileSync(filePath, 'utf8');
+      writeFileSync(filePath, rootForms.reduce((cleanedText, rootForm) => cleanedText.replaceAll(rootForm, '.'), reportText));
     }
   }
   const badge = mutationBadge(scorePercent, strykerConfiguration.thresholds.high, strykerConfiguration.thresholds.low);
-  writeFileSync(path.join(output, 'mutation', 'badge.json'), `${JSON.stringify(badge)}\n`);
+  writeFileSync(path.join(siteFolder, 'mutation', 'badge.json'), `${JSON.stringify(badge)}\n`);
 }
 
 writeFileSync(
-  path.join(output, 'index.html'),
+  path.join(siteFolder, 'index.html'),
   renderLandingPage({ statistics, mutationScorePercent: scorePercent, repositoryAddress: options.repository, themeStyles }),
 );
 
 console.log(
-  `Site built in ${output}: ${String(statistics.totals.tests)} tests, ${String(findings.length)} findings, ` +
+  `Site built in ${siteFolder}: ${String(statistics.totals.tests)} tests, ${String(findings.length)} findings, ` +
     `${String(history.entries.length)} history entries (${String(trends.nightlyRuns)} nightly), ` +
-    `mutation score ${scorePercent === undefined ? 'none' : `${String(scorePercent)}%`}.${notice === undefined ? '' : ` ${notice}`}`,
+    `mutation score ${scorePercent === undefined ? 'none' : `${String(scorePercent)}%`}.${historyNotice === undefined ? '' : ` ${historyNotice}`}`,
 );

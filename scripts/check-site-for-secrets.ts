@@ -65,51 +65,52 @@ function secretForms(value: string): string[] {
 
 /** Reads the entries of a zip archive (stored or deflated), as Playwright writes its traces. */
 export function readZipEntries(archive: Buffer): SiteFile[] {
-  const endSignature = 0x06_05_4b_50;
-  let endOffset = -1;
+  const endOfCentralDirectorySignature = 0x06_05_4b_50;
+  let endOfCentralDirectoryOffset = -1;
   for (let offset = archive.length - 22; offset >= Math.max(0, archive.length - 65_557); offset--) {
-    if (archive.readUInt32LE(offset) === endSignature) {
-      endOffset = offset;
+    if (archive.readUInt32LE(offset) === endOfCentralDirectorySignature) {
+      endOfCentralDirectoryOffset = offset;
       break;
     }
   }
-  if (endOffset === -1) {
+  if (endOfCentralDirectoryOffset === -1) {
     throw new Error('no end of central directory');
   }
-  const entryCount = archive.readUInt16LE(endOffset + 10);
-  let offset = archive.readUInt32LE(endOffset + 16);
+  const entryCount = archive.readUInt16LE(endOfCentralDirectoryOffset + 10);
+  let headerOffset = archive.readUInt32LE(endOfCentralDirectoryOffset + 16);
   const entries: SiteFile[] = [];
-  for (let index = 0; index < entryCount; index++) {
-    if (archive.readUInt32LE(offset) !== 0x02_01_4b_50) {
+  for (let entryNumber = 1; entryNumber <= entryCount; entryNumber++) {
+    if (archive.readUInt32LE(headerOffset) !== 0x02_01_4b_50) {
       throw new Error('broken central directory');
     }
-    const method = archive.readUInt16LE(offset + 10);
-    const compressedSize = archive.readUInt32LE(offset + 20);
-    const nameLength = archive.readUInt16LE(offset + 28);
-    const extraLength = archive.readUInt16LE(offset + 30);
-    const commentLength = archive.readUInt16LE(offset + 32);
-    const localOffset = archive.readUInt32LE(offset + 42);
-    const name = archive.toString('utf8', offset + 46, offset + 46 + nameLength);
-    if (compressedSize === 0xff_ff_ff_ff || localOffset === 0xff_ff_ff_ff) {
+    const compressionMethod = archive.readUInt16LE(headerOffset + 10);
+    const compressedSize = archive.readUInt32LE(headerOffset + 20);
+    const nameLength = archive.readUInt16LE(headerOffset + 28);
+    const extraLength = archive.readUInt16LE(headerOffset + 30);
+    const commentLength = archive.readUInt16LE(headerOffset + 32);
+    const localHeaderOffset = archive.readUInt32LE(headerOffset + 42);
+    const name = archive.toString('utf8', headerOffset + 46, headerOffset + 46 + nameLength);
+    if (compressedSize === 0xff_ff_ff_ff || localHeaderOffset === 0xff_ff_ff_ff) {
       throw new Error(`${name}: zip64 entries are not read`);
     }
-    const dataStart = localOffset + 30 + archive.readUInt16LE(localOffset + 26) + archive.readUInt16LE(localOffset + 28);
-    const data = archive.subarray(dataStart, dataStart + compressedSize);
-    if (method === 0) {
-      entries.push({ name, content: data });
-    } else if (method === 8) {
-      entries.push({ name, content: inflateRawSync(data) });
+    const compressedContentStart =
+      localHeaderOffset + 30 + archive.readUInt16LE(localHeaderOffset + 26) + archive.readUInt16LE(localHeaderOffset + 28);
+    const compressedContent = archive.subarray(compressedContentStart, compressedContentStart + compressedSize);
+    if (compressionMethod === 0) {
+      entries.push({ name, content: compressedContent });
+    } else if (compressionMethod === 8) {
+      entries.push({ name, content: inflateRawSync(compressedContent) });
     } else {
-      throw new Error(`${name}: compression method ${String(method)} is not read`);
+      throw new Error(`${name}: compression method ${String(compressionMethod)} is not read`);
     }
-    offset += 46 + nameLength + extraLength + commentLength;
+    headerOffset += 46 + nameLength + extraLength + commentLength;
   }
   return entries;
 }
 
 /** Checks the given files for secret values and words. Pure: the caller reads the files. */
 export function checkSiteFiles(files: readonly SiteFile[], secretValues: readonly string[], terms: readonly string[]): SiteCheckResult {
-  const secrets = secretValues.filter((value) => value.length >= shortestSecret).map((value) => secretForms(value));
+  const secretFormsBySecret = secretValues.filter((value) => value.length >= shortestSecret).map((value) => secretForms(value));
   const patterns = terms.map((term) => termPattern(term));
   const hits: string[] = [];
   const unreadable: string[] = [];
@@ -117,32 +118,32 @@ export function checkSiteFiles(files: readonly SiteFile[], secretValues: readonl
   let archiveEntriesChecked = 0;
   let binaryFilesSkipped = 0;
 
-  const checkText = (where: string, text: string): void => {
+  const checkText = (location: string, text: string): void => {
     const lowerText = text.toLowerCase();
-    secrets.forEach((forms, index) => {
+    secretFormsBySecret.forEach((forms, secretIndex) => {
       if (forms.some((form) => lowerText.includes(form))) {
-        hits.push(`secret value ${String(index + 1)} in ${where}`);
+        hits.push(`secret value ${String(secretIndex + 1)} in ${location}`);
       }
     });
-    patterns.forEach((pattern, index) => {
+    patterns.forEach((pattern, patternIndex) => {
       if (pattern.test(text)) {
-        hits.push(`word ${String(index + 1)} in ${where}`);
+        hits.push(`word ${String(patternIndex + 1)} in ${location}`);
       }
     });
   };
 
-  const checkArchive = (where: string, archive: Buffer): void => {
+  const checkArchive = (location: string, archive: Buffer): void => {
     try {
       for (const entry of readZipEntries(archive)) {
         if (looksBinary(entry.content)) {
           binaryFilesSkipped++;
           continue;
         }
-        checkText(`${where}:${entry.name}`, entry.content.toString('utf8'));
+        checkText(`${location}:${entry.name}`, entry.content.toString('utf8'));
         archiveEntriesChecked++;
       }
     } catch (error: unknown) {
-      unreadable.push(`${where} (${error instanceof Error ? error.message : 'unknown reason'})`);
+      unreadable.push(`${location} (${error instanceof Error ? error.message : 'unknown reason'})`);
     }
   };
 
@@ -159,19 +160,21 @@ export function checkSiteFiles(files: readonly SiteFile[], secretValues: readonl
     checkText(file.name, fileText);
     textFilesChecked++;
     // Playwright's standard report keeps its test data in index.html, as a zip archive in base64.
-    let embeddedIndex = 0;
+    let embeddedArchiveNumber = 0;
     for (const match of fileText.matchAll(embeddedArchivePattern)) {
-      embeddedIndex++;
-      checkArchive(`${file.name} (embedded archive ${String(embeddedIndex)})`, Buffer.from(match[1] ?? '', 'base64'));
+      embeddedArchiveNumber++;
+      checkArchive(`${file.name} (embedded archive ${String(embeddedArchiveNumber)})`, Buffer.from(match[1] ?? '', 'base64'));
     }
   }
   return { hits, textFilesChecked, archiveEntriesChecked, binaryFilesSkipped, unreadable };
 }
 
-function readFolder(folder: string, base = folder): SiteFile[] {
-  return readdirSync(folder).flatMap((entry) => {
-    const full = path.join(folder, entry);
-    return statSync(full).isDirectory() ? readFolder(full, base) : [{ name: path.relative(base, full), content: readFileSync(full) }];
+function readFolder(folder: string, rootFolder = folder): SiteFile[] {
+  return readdirSync(folder).flatMap((entryName) => {
+    const entryPath = path.join(folder, entryName);
+    return statSync(entryPath).isDirectory()
+      ? readFolder(entryPath, rootFolder)
+      : [{ name: path.relative(rootFolder, entryPath), content: readFileSync(entryPath) }];
   });
 }
 
@@ -188,18 +191,18 @@ function main(): number {
   }
   const terms = termsText.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
   const secretValues = secretNames.map((name) => process.env[name] ?? '').filter((value) => value !== '');
-  const result = checkSiteFiles(readFolder(folder), secretValues, terms);
+  const siteCheck = checkSiteFiles(readFolder(folder), secretValues, terms);
   console.log(
-    `Checked ${String(result.textFilesChecked)} text files and ${String(result.archiveEntriesChecked)} archive entries ` +
-      `for ${String(secretValues.length)} secret values and ${String(terms.length)} words; ${String(result.binaryFilesSkipped)} binary files skipped.`,
+    `Checked ${String(siteCheck.textFilesChecked)} text files and ${String(siteCheck.archiveEntriesChecked)} archive entries ` +
+      `for ${String(secretValues.length)} secret values and ${String(terms.length)} words; ${String(siteCheck.binaryFilesSkipped)} binary files skipped.`,
   );
-  for (const hit of result.hits) {
+  for (const hit of siteCheck.hits) {
     console.error(`Found: ${hit}`);
   }
-  for (const item of result.unreadable) {
-    console.error(`Could not read: ${item}`);
+  for (const unreadableLocation of siteCheck.unreadable) {
+    console.error(`Could not read: ${unreadableLocation}`);
   }
-  if (result.hits.length > 0 || result.unreadable.length > 0) {
+  if (siteCheck.hits.length > 0 || siteCheck.unreadable.length > 0) {
     console.error('The site is not published.');
     return 1;
   }

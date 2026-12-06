@@ -81,14 +81,14 @@ function countStatuses(outcomes: readonly TestOutcome[]): StatusCounts {
   const failed = count('failed');
   const flaky = count('flaky');
   const skipped = count('skipped');
-  const ran = passed + failed + flaky;
+  const testsThatRan = passed + failed + flaky;
   return {
     tests: outcomes.length,
     passed,
     failed,
     flaky,
     skipped,
-    passRatePercent: ran === 0 ? undefined : Math.round(((passed + flaky) / ran) * 1000) / 10,
+    passRatePercent: testsThatRan === 0 ? undefined : Math.round(((passed + flaky) / testsThatRan) * 1000) / 10,
   };
 }
 
@@ -183,7 +183,7 @@ export function computeRunStatistics(results: RunResults): RunStatistics {
       .filter((outcome) => outcome.status === 'flaky')
       .map((outcome) => ({ title: outcome.title, projectName: outcome.projectName, attempts: outcome.attempts.length })),
     durations: {
-      testTimeMilliseconds: ranDurations.reduce((total, value) => total + value, 0),
+      testTimeMilliseconds: ranDurations.reduce((total, durationMilliseconds) => total + durationMilliseconds, 0),
       medianMilliseconds: median(ranDurations),
       percentile95Milliseconds: nearestRankPercentile(ranDurations, 95),
       slowest,

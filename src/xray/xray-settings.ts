@@ -15,7 +15,7 @@ export interface XraySettings {
   readonly baseAddress: URL;
 }
 
-export type XraySettingsResult = { readonly kind: 'off'; readonly reason: string } | { readonly kind: 'on'; readonly settings: XraySettings };
+export type XrayUploadSwitch ={ readonly kind: 'off'; readonly reason: string } | { readonly kind: 'on'; readonly settings: XraySettings };
 
 export const defaultXrayAddress = 'https://xray.cloud.getxray.app';
 
@@ -54,7 +54,7 @@ function readBaseAddress(environment: Environment, problems: string[]): URL {
   return address;
 }
 
-export function readXraySettings(environment: Environment): XraySettingsResult {
+export function readXraySettings(environment: Environment): XrayUploadSwitch {
   const clientId = valueOf(environment, 'XRAY_CLIENT_ID');
   const clientSecret = valueOf(environment, 'XRAY_CLIENT_SECRET');
   if (clientId === undefined && clientSecret === undefined) {

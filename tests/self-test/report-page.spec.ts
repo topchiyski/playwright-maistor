@@ -70,8 +70,8 @@ async function openPage(page: Page, html: string): Promise<void> {
 }
 
 async function accessibilityViolations(page: Page): Promise<string[]> {
-  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  return result.violations.map((violation) => `${violation.id}: ${violation.help} (${String(violation.nodes.length)})`);
+  const axeResults = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  return axeResults.violations.map((violation) => `${violation.id}: ${violation.help} (${String(violation.nodes.length)})`);
 }
 
 test.describe('the custom report page', { tag: '@report' }, () => {

@@ -15,40 +15,40 @@ function madeUpZip(entries: readonly { name: string; text: string }[]): Buffer {
   let offset = 0;
   for (const entry of entries) {
     const name = Buffer.from(entry.name);
-    const data = deflateRawSync(Buffer.from(entry.text));
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04_03_4b_50, 0);
-    local.writeUInt16LE(8, 8);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(entry.text.length, 22);
-    local.writeUInt16LE(name.length, 26);
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02_01_4b_50, 0);
-    central.writeUInt16LE(8, 10);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(entry.text.length, 24);
-    central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(offset, 42);
-    localParts.push(local, name, data);
-    centralParts.push(central, name);
-    offset += 30 + name.length + data.length;
+    const compressedContent = deflateRawSync(Buffer.from(entry.text));
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04_03_4b_50, 0);
+    localHeader.writeUInt16LE(8, 8);
+    localHeader.writeUInt32LE(compressedContent.length, 18);
+    localHeader.writeUInt32LE(entry.text.length, 22);
+    localHeader.writeUInt16LE(name.length, 26);
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02_01_4b_50, 0);
+    centralHeader.writeUInt16LE(8, 10);
+    centralHeader.writeUInt32LE(compressedContent.length, 20);
+    centralHeader.writeUInt32LE(entry.text.length, 24);
+    centralHeader.writeUInt16LE(name.length, 28);
+    centralHeader.writeUInt32LE(offset, 42);
+    localParts.push(localHeader, name, compressedContent);
+    centralParts.push(centralHeader, name);
+    offset += 30 + name.length + compressedContent.length;
   }
   const centralDirectory = Buffer.concat(centralParts);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06_05_4b_50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(centralDirectory.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...localParts, centralDirectory, end]);
+  const endOfCentralDirectory = Buffer.alloc(22);
+  endOfCentralDirectory.writeUInt32LE(0x06_05_4b_50, 0);
+  endOfCentralDirectory.writeUInt16LE(entries.length, 8);
+  endOfCentralDirectory.writeUInt16LE(entries.length, 10);
+  endOfCentralDirectory.writeUInt32LE(centralDirectory.length, 12);
+  endOfCentralDirectory.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, centralDirectory, endOfCentralDirectory]);
 }
 
-const text = (name: string, content: string): SiteFile => ({ name, content: Buffer.from(content) });
+const textFile = (name: string, content: string): SiteFile => ({ name, content: Buffer.from(content) });
 
 describe('the site check', () => {
   test('finds a made-up secret planted in a result file, and never prints it', () => {
     const result = checkSiteFiles(
-      [text('index.html', '<p>clean</p>'), text('custom/metrics.json', `{"error": "sign in failed for ${madeUpSecret}"}`)],
+      [textFile('index.html', '<p>clean</p>'), textFile('custom/metrics.json', `{"error": "sign in failed for ${madeUpSecret}"}`)],
       [madeUpSecret],
       [],
     );
@@ -69,19 +69,19 @@ describe('the site check', () => {
   test('finds a secret in an archive embedded in a page, as the standard report keeps its data', () => {
     const archive = madeUpZip([{ name: 'report.json', text: `{"errors": ["${madeUpSecret}"]}` }]).toString('base64');
     const page = `<script>window.playwrightReportBase64 = "data:application/zip;base64,${archive}";</script>`;
-    const result = checkSiteFiles([text('standard/index.html', page)], [madeUpSecret], []);
+    const result = checkSiteFiles([textFile('standard/index.html', page)], [madeUpSecret], []);
     expect(result.hits).toEqual(['secret value 1 in standard/index.html (embedded archive 1):report.json']);
   });
 
   test('finds listed words as whole words, case-insensitively', () => {
-    const files = [text('a.html', 'Built by the Example Team. A teamwork tool.'), text('b.html', 'see ticket ABC-12')];
+    const files = [textFile('a.html', 'Built by the Example Team. A teamwork tool.'), textFile('b.html', 'see ticket ABC-12')];
     const result = checkSiteFiles(files, [], ['example team', 'work', String.raw`/\bABC-\d+\b/`]);
     expect(result.hits).toEqual(['word 1 in a.html', 'word 3 in b.html']);
   });
 
   test('skips binary files and short values, and passes a clean site', () => {
     const image = { name: 'shot.png', content: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]) };
-    const result = checkSiteFiles([image, text('index.html', 'abc')], ['abc'], ['nothing here']);
+    const result = checkSiteFiles([image, textFile('index.html', 'abc')], ['abc'], ['nothing here']);
     expect(result).toEqual({ hits: [], textFilesChecked: 1, archiveEntriesChecked: 0, binaryFilesSkipped: 1, unreadable: [] });
   });
 
