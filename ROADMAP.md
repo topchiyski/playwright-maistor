@@ -16,5 +16,4 @@ What comes next, roughly in order. Each line says why. Version 0.1.0 is the firs
 ## Waiting on others
 
 - **TypeScript 7.** The latest TypeScript is 7. typescript-eslint supports up to 6.0 today, so we use 6.0.3. Move up when typescript-eslint supports 7 ([0001](docs/decisions/0001-versions-and-sources.md)). Dependabot ignores TypeScript major updates until then.
-- **CodeQL code scanning** runs through GitHub's default setup, turned on in the repository settings. It needs no workflow file, so every workflow keeps read-only access. A CodeQL workflow would need write access to security events.
 - **automationexercise.com.** It was the first choice of sample site, but on 2026-12-06 it turned automated browsers away. Look again if that changes ([0002](docs/decisions/0002-sample-site.md)).
