@@ -39,6 +39,13 @@ What we checked on 2026-12-06, before writing any test:
 - The admin's address and password come from the environment variables `TOOLSHOP_ADMIN_EMAIL` and `TOOLSHOP_ADMIN_PASSWORD`. In CI they are repository secrets. They are never in the repository. When they are missing, the cleanup is skipped with a warning, and the made-up accounts stay on the shared site.
 - The suite never places an order, so the accounts it creates have no orders that would block deletion.
 
+## What the first runs showed (2026-12-06)
+
+- The site loads a passive script from its content network (`/cdn-cgi/challenge-platform/.../jsd/main.js`). It is not a gate: pages and the API answer normally to stock Playwright Chromium. We leave it alone, like everything else on the site.
+- Some of the site's own script files (`chunk-*.js`) sometimes took about 29 seconds to arrive on a first visit, and at other times under a second. The cause is not confirmed: it may be the site's content network or filtering software on the machine that ran the tests. Every test starts with an empty cache, so any test can meet it.
+- So the sample project gives each test 120 seconds and each assertion 15 seconds. The self-test project keeps Playwright's defaults (30 and 5 seconds), because its pages are served locally and never wait for the network.
+- Adding to the cart works as the page shows it: `POST /carts` answers 201, then `POST /carts/{id}` answers 200, and the page shows an alert, "Product added to shopping cart."
+
 ## Consequences
 
 - The site is shared and public. The full suite runs only at night and on demand, with one worker, never on push.

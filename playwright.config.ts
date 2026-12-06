@@ -48,6 +48,10 @@ export default defineConfig({
       name: 'sample-chromium',
       testDir: './tests/sample',
       fullyParallel: false,
+      // A shared public site: some of its own script files can take about 30 seconds to arrive, and every
+      // test starts with an empty cache. The budgets allow for that; see docs/decisions/0002-sample-site.md.
+      timeout: 120_000,
+      expect: { timeout: 15_000 },
       use: { ...devices['Desktop Chrome'], baseURL: configuration.siteAddress.toString() },
     },
   ],
