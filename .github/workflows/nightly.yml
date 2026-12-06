@@ -1,0 +1,106 @@
+name: Nightly
+
+# The full sample suite against the public Toolshop site, with one worker, then the report on GitHub Pages.
+# Scheduled at 03:17 UTC, off the hour. It can also be started by hand:
+#   update_snapshots: none     a normal run; a missing or changed visual baseline fails the run
+#   update_snapshots: missing  a baseline run: missing baselines are written and uploaded; the report is not published
+# See docs/decisions/0006-visual-checks.md and 0007-reports-and-what-is-public.md.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: 'Visual baselines: none (check them) or missing (write the missing ones)'
+        type: choice
+        options: [none, missing]
+        default: none
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  sample-suite:
+    name: Sample suite on Toolshop
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+      TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+      UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots || 'none' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the sample suite, visual checks included
+        run: |
+          if [ "$UPDATE_SNAPSHOTS" = "missing" ]; then
+            npx playwright test --project=sample-chromium --workers=1 --update-snapshots=missing
+          else
+            npx playwright test --project=sample-chromium --workers=1
+          fi
+
+      - name: Upload the report and results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+      - name: Upload new visual baselines
+        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS == 'missing' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: tests/sample/__screenshots__/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare the report for GitHub Pages
+        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS != 'missing' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: playwright-report/
+
+  publish-report:
+    name: Publish the report to GitHub Pages
+    needs: sample-suite
+    # Publish failed runs too: a red report is the most useful one. Never publish a baseline run.
+    if: ${{ !cancelled() && (inputs.update_snapshots || 'none') != 'missing' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Read the Pages settings
+        uses: actions/configure-pages@v6
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
