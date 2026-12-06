@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 
+import { FetchTransport } from '../api/fetch-transport';
 import { PlaywrightTransport } from '../api/playwright-transport';
 import { ToolshopApiClient, type Customer } from '../api/toolshop-api-client';
 import { readConfiguration, type FrameworkConfiguration } from '../configuration/framework-configuration';
@@ -14,9 +15,14 @@ export interface TestCustomer {
   readonly password: string;
 }
 
+/** What the cleanup may do as administrator. The token stays inside; tests never see it. */
+export interface AdministratorCleanup {
+  deleteUser(userId: string): Promise<void>;
+}
+
 interface SampleWorkerFixtures {
   configuration: FrameworkConfiguration;
-  administratorToken: string | undefined;
+  administratorCleanup: AdministratorCleanup | undefined;
 }
 
 interface SampleTestFixtures {
@@ -40,17 +46,24 @@ export const test = pageTest.extend<SampleTestFixtures, SampleWorkerFixtures>({
     { scope: 'worker' },
   ],
 
-  administratorToken: [
-    async ({ configuration, playwright }, use) => {
+  // The administrator's sign in and the deletes go through Node.js fetch, not Playwright, so the
+  // password and token are never recorded in a trace or a report (docs/decisions/0007).
+  administratorCleanup: [
+    async ({ configuration }, use) => {
       const administrator = configuration.administrator;
       if (administrator === undefined) {
         await use(undefined);
         return;
       }
-      const requestContext = await playwright.request.newContext();
-      const client = new ToolshopApiClient(new PlaywrightTransport(requestContext, configuration.apiAddress));
-      await use(await client.logIn(administrator.email, administrator.password));
-      await requestContext.dispose();
+      const client = new ToolshopApiClient(new FetchTransport(configuration.apiAddress));
+      await use({
+        // A fresh sign in for each delete: the token lasts 300 seconds, and a worker can run longer.
+        deleteUser: async (userId) => {
+          const token = await client.logIn(administrator.email, administrator.password);
+          await client.deleteUser(userId, token);
+          await client.logOut(token);
+        },
+      });
     },
     { scope: 'worker' },
   ],
@@ -66,18 +79,18 @@ export const test = pageTest.extend<SampleTestFixtures, SampleWorkerFixtures>({
     await use(new CustomerBuilder());
   },
 
-  registeredCustomer: async ({ apiClient, customerBuilder, administratorToken }, use, testInfo) => {
+  registeredCustomer: async ({ apiClient, customerBuilder, administratorCleanup }, use, testInfo) => {
     const newCustomer = customerBuilder.build();
     const customer = await apiClient.registerCustomer(newCustomer);
     await use({ customer, password: newCustomer.password });
-    if (administratorToken === undefined) {
+    if (administratorCleanup === undefined) {
       testInfo.annotations.push({
         type: annotationTypes.cleanupWarning,
         description: `Test account ${customer.email} was not deleted: TOOLSHOP_ADMIN_EMAIL and TOOLSHOP_ADMIN_PASSWORD are not set.`,
       });
       return;
     }
-    await apiClient.deleteUser(customer.id, administratorToken);
+    await administratorCleanup.deleteUser(customer.id);
   },
 
   blockedThirdPartyRequests: [

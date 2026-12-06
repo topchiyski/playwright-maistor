@@ -16,7 +16,8 @@ const selfTestAddress = 'http://127.0.0.1:4173';
 
 const reporters: ReporterDescription[] = [
   isContinuousIntegration ? ['github'] : ['list'],
-  ['html', { open: 'never' }],
+  // The title is shown at the top of every report, the published one included.
+  ['html', { open: 'never', title: 'playwright-maistor test report. Visual checks run only in CI, on Linux.' }],
   ['junit', { outputFile: 'test-results/junit.xml' }],
   ['./src/reporters/request-guard-reporter.ts'],
 ];
