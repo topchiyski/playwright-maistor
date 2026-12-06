@@ -14,9 +14,11 @@ reports/
 .stryker-tmp/
 previous-history.json
 
-# Local settings of the AI coding assistant, with local paths
-.claude/
-CLAUDE.md
+# Personal Claude Code files: the shared ones (CLAUDE.md, .claude/settings.json, rules, skills,
+# agents, .mcp.json) are tracked; see docs/decisions/0015
+.claude/settings.local.json
+CLAUDE.local.md
+# The browser server's screenshots and snapshots
 .playwright-mcp/
 
 # Secrets: only the example file is tracked
