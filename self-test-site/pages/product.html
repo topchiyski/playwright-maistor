@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Product: self-test shop</title>
+    <script src="/assets/shop.js"></script>
+  </head>
+  <body>
+    <nav id="navigation"></nav>
+    <main id="product"></main>
+    <div id="messages"></div>
+    <script>
+      const productId = location.pathname.split('/').pop();
+      fetch(`/api/products/${productId}`)
+        .then((response) => response.json())
+        .then((product) => {
+          document.querySelector('#product').innerHTML =
+            `<h1 data-test="product-name">${product.name}</h1>` +
+            `<span data-test="unit-price">${product.price.toFixed(2)}</span>` +
+            '<input data-test="quantity" type="number" value="1" min="1" aria-label="Quantity" />' +
+            '<button data-test="add-to-cart" type="button">Add to cart</button>';
+          document.querySelector('[data-test=add-to-cart]').addEventListener('click', () => {
+            const quantity = Number(document.querySelector('[data-test=quantity]').value);
+            shop.addToCart(product, quantity);
+            document.querySelector('#messages').innerHTML =
+              '<div role="alert">Product added to shopping cart.</div>';
+          });
+        });
+    </script>
+  </body>
+</html>

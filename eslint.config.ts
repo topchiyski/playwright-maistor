@@ -30,7 +30,11 @@ export default defineConfig(
       // Full names: no single letters, no abbreviations.
       // Property names are not checked: tools fix many of them (testDir, outputDir, tsconfigRootDir).
       'id-length': ['error', { min: 3, exceptions: allowedShortNames, properties: 'never' }],
-      'unicorn/name-replacements': ['error', { checkProperties: false, checkFilenames: true }],
+      // The rule's default list would shorten "configuration" to "config"; we keep the full word.
+      'unicorn/name-replacements': [
+        'error',
+        { checkProperties: false, checkFilenames: true, replacements: { configuration: false } },
+      ],
       '@typescript-eslint/naming-convention': [
         'error',
         { selector: 'default', format: ['camelCase'], leadingUnderscore: 'forbid', trailingUnderscore: 'forbid' },
@@ -38,14 +42,16 @@ export default defineConfig(
         { selector: 'typeLike', format: ['PascalCase'] },
         { selector: 'import', format: ['camelCase', 'PascalCase'] },
         { selector: ['objectLiteralProperty', 'typeProperty'], modifiers: ['requiresQuotes'], format: null },
+        // Environment variable names are fixed by the environment, like process.env itself.
+        { selector: 'objectLiteralProperty', filter: { regex: '^TOOLSHOP_[A-Z_]+$', match: true }, format: null },
       ],
       // No escape hatches.
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
   {
-    // Wire types mirror the API's JSON field names exactly (snake_case). Only these files may use them.
-    files: ['src/api/wire/**/*.ts'],
+    // Wire types mirror the API's JSON field names exactly (snake_case). Only files in a wire folder may use them.
+    files: ['**/wire/**/*.ts'],
     rules: {
       '@typescript-eslint/naming-convention': [
         'error',
@@ -56,8 +62,13 @@ export default defineConfig(
     },
   },
   {
-    // Configuration files are plain JavaScript or TypeScript run by tools, outside the type-checked project.
+    // Plain JavaScript sits outside the type-checked project.
     files: ['**/*.js', '**/*.mjs'],
     extends: [typescriptEslint.configs.disableTypeChecked],
+  },
+  {
+    // The local self-test shop's script runs in the browser.
+    files: ['self-test-site/pages/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
   },
 );

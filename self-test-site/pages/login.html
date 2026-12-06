@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Login: self-test shop</title>
+    <script src="/assets/shop.js"></script>
+  </head>
+  <body>
+    <nav id="navigation"></nav>
+    <main>
+      <form data-test="login-form" id="login-form">
+        <label>Email address <input data-test="email" type="email" /></label>
+        <label>Password <input data-test="password" type="password" /></label>
+        <input data-test="login-submit" type="submit" value="Login" />
+      </form>
+      <div data-test="login-error" id="login-error" hidden>Invalid email or password</div>
+    </main>
+    <script>
+      // The local shop accepts one password, so a self-test can check both the right and the wrong path.
+      document.querySelector('#login-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const email = document.querySelector('[data-test=email]').value;
+        const password = document.querySelector('[data-test=password]').value;
+        if (password !== 'Correct-Password-1') {
+          document.querySelector('#login-error').hidden = false;
+          return;
+        }
+        localStorage.setItem(shop.tokenStorageKey, 'local-token');
+        localStorage.setItem(shop.nameStorageKey, email.split('@')[0]);
+        location.assign('/account');
+      });
+    </script>
+  </body>
+</html>

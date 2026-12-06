@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkout: self-test shop</title>
+    <script src="/assets/shop.js"></script>
+  </head>
+  <body>
+    <nav id="navigation"></nav>
+    <main>
+      <table>
+        <tbody id="cart-lines"></tbody>
+        <tfoot>
+          <tr>
+            <td>Total</td>
+            <td data-test="cart-total" id="cart-total"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </main>
+    <script>
+      const lines = shop.readCart();
+      document.querySelector('#cart-lines').innerHTML = lines
+        .map(
+          (line) =>
+            `<tr><td><span data-test="product-title">${line.name}</span></td>` +
+            `<td><input data-test="product-quantity" value="${line.quantity}" aria-label="Quantity" /></td>` +
+            `<td><span data-test="line-price">${shop.formatPrice(line.price * line.quantity)}</span></td></tr>`,
+        )
+        .join('');
+      const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+      document.querySelector('#cart-total').textContent = shop.formatPrice(total);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Self-test shop</title>
+    <script src="/assets/shop.js"></script>
+  </head>
+  <body>
+    <nav id="navigation"></nav>
+    <main>
+      <form id="search-form">
+        <input data-test="search-query" aria-label="Search" />
+        <button data-test="search-submit" type="submit">Search</button>
+      </form>
+      <div id="products"></div>
+    </main>
+    <script>
+      function renderProducts(products) {
+        document.querySelector('#products').innerHTML = products
+          .map(
+            (product) =>
+              `<a data-test="product-${product.id}" href="/product/${product.id}">` +
+              `<h5 data-test="product-name">${product.name}</h5>` +
+              `<span data-test="product-price">${shop.formatPrice(product.price)}</span></a>`,
+          )
+          .join('');
+      }
+      fetch('/api/products')
+        .then((response) => response.json())
+        .then((body) => renderProducts(body.data));
+      document.querySelector('#search-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const searchText = document.querySelector('[data-test=search-query]').value;
+        fetch(`/api/products/search?q=${encodeURIComponent(searchText)}`)
+          .then((response) => response.json())
+          .then((body) => renderProducts(body.data));
+      });
+    </script>
+  </body>
+</html>
