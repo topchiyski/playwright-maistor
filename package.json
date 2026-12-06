@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:self": "playwright test --project=self-test",
-    "test:sample": "playwright test --project=sample-chromium --grep-invert @visual",
-    "test:visual": "playwright test --project=sample-chromium --grep @visual",
+    "test:sample": "playwright test --project=sample-chromium --workers=1 --grep-invert @visual",
+    "test:visual": "playwright test --project=sample-chromium --workers=1 --grep @visual",
     "report": "playwright show-report",
     "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:self"
   },
