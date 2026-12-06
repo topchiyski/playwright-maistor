@@ -4,6 +4,30 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+The second wave: business flows, the run report, Xray, mutation testing, and the files for AI coding agents.
+
+### Added
+
+- Firefox and WebKit run the sample suite every night, after three green local runs in a row in each. Visual checks stay in Chromium.
+- Business flows in Gherkin with playwright-bdd: finding a product, the shopping cart, and a customer account. They reuse the page objects and fixtures and write Cucumber JSON and JUnit XML.
+- A run report beside Playwright's standard report: health at a glance, findings from named rules, trends across nightly runs, failures and flaky tests, where the time goes, and totals by browser, project and tag. Every number is computed from the run's files and published in `custom/metrics.json`.
+- A history of the last 90 runs on the published site, each labelled nightly or on demand; trends count nightly runs only.
+- A landing page linking the standard report, the run report and the mutation report.
+- A check before publishing that searches the whole site, trace archives included, for secret values and listed words.
+- An optional Xray Cloud upload, off without its settings, tested against a fake Xray server.
+- Mutation testing with StrykerJS on every push and every night, with a break threshold of 75 percent and a badge.
+- Accessibility checks of the report pages in light and dark mode.
+- Playwright's test agents, Playwright's test server and the Playwright browser server for Claude Code, with a seed test.
+- Claude Code project files: `CLAUDE.md`, two rules, two skills, and settings that deny reading `.env` files and force pushes and lint each edited file.
+- A dev container for Codespaces, built and checked in CI.
+- Decision records 0008 to 0016, docs/xray.md and docs/ai-agents.md.
+
+### Changed
+
+- The site's security check is now allowed on its `brunhild` subdomain too.
+- The published report moved under `standard/`; the site's front page is now the landing page.
+- A nightly run started by hand can include the `@local-only` tests, to check whether the site's security check now lets them through.
+
 ## [0.1.0] - 2026-12-06
 
 The first wave: the framework, its own tests, the sample suite, CI and the published report.

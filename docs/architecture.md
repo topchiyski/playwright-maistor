@@ -48,11 +48,26 @@ One class per page: home, product, sign in, account, cart, and the navigation ba
 
 ### Network (`src/network`)
 
-`blockThirdPartyRequests` routes every request: the shop, its API and the named site services (today only the site's security check, `challenges.cloudflare.com`) go on; anything else is aborted and counted by host ([0004](decisions/0004-third-party-requests.md)).
+`blockThirdPartyRequests` routes every request: the shop, its API and the named site services (today only the site's security check, on `challenges.cloudflare.com` and its `brunhild` subdomain) go on; anything else is aborted and counted by host ([0004](decisions/0004-third-party-requests.md)).
 
 ### Reporter (`src/reporters`)
 
 `request-guard-reporter.ts` adds up the blocked and guarded requests of every test, prints one line at the end, and writes `test-results/request-guard-summary.json`.
+
+### Business flows (`features`)
+
+Feature files in Gherkin describe three flows in business words. `features/steps/` maps each step to one or two page object calls, on the same fixtures as the code tests. `npx bddgen` turns the features into Playwright tests in `.features-gen/` ([0009](decisions/0009-business-flows-in-gherkin.md)).
+
+### The run report (`src/report`, `scripts/build-site.ts`)
+
+- `run-results.ts` reads Playwright's JSON report strictly; `run-statistics.ts` computes totals, flaky tests, durations, retries and failure groups.
+- `run-history.ts` keeps the latest 90 runs and computes trends from nightly runs only; `insight-rules.ts` turns the numbers into findings, each from a named rule.
+- `report-page.ts` and `landing-page.ts` render plain HTML with the styles of `theme.css`; every number carries its metric name.
+- `scripts/build-site.ts` builds the published site; `scripts/check-site-for-secrets.ts` checks it before it is published ([0010](decisions/0010-run-report-and-its-history.md)).
+
+### Xray upload (`src/xray`)
+
+`readXraySettings` reads the `XRAY_` settings and turns the upload off without them; `XrayClient` signs in and imports on Node.js fetch, so no secret reaches a trace; `scripts/upload-to-xray.ts` runs it after the tests ([0012](decisions/0012-xray-results.md)).
 
 ### The local shop (`self-test-site`)
 
@@ -60,15 +75,18 @@ A small shop with the same test ids and page structure as Toolshop, served by `s
 
 ## Projects
 
-`playwright.config.ts` has two projects:
+`playwright.config.ts` has five projects:
 
 | Project | Tests | Site | Workers | Budget per test |
 |---|---|---|---|---|
 | `self-test` | `tests/self-test` | the local shop | Playwright's default, in parallel | 30 seconds |
 | `sample-chromium` | `tests/sample` | Toolshop | one (`npm run test:sample` and the nightly run say so) | 120 seconds ([0002](decisions/0002-sample-site.md)) |
+| `sample-firefox`, `sample-webkit` | `tests/sample`, without the visual checks | Toolshop | one | 120 seconds |
+| `business-flows-chromium` | `features/`, through `.features-gen/` | Toolshop | one | 120 seconds |
 
 ## CI
 
-- `.github/workflows/ci.yml`, on every push and pull request: lint, types, unit tests, self-tests. Never the public site.
-- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite with one worker, visual checks included and `@local-only` tests left out ([0002](decisions/0002-sample-site.md)), then the report to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
-- Every workflow can only read the repository. Only the Pages deploy job may write, and only to Pages.
+- `.github/workflows/ci.yml`, on every push and pull request: lint, types, unit tests, mutation testing, self-tests. Never the public site.
+- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite in three browsers and the business flows, with one worker, visual checks included and `@local-only` tests left out ([0002](decisions/0002-sample-site.md)); the Xray upload when it is set up; mutation testing. Then it builds the site, with the history read from the live site, checks it for secrets, and publishes it to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
+- `.github/workflows/dev-container.yml`, when the container or the dependencies change: builds the dev container and runs the unit tests in it ([0016](decisions/0016-dev-container.md)).
+- Every workflow can only read the repository. Only the Pages publishing job may write, and only to Pages; it installs nothing.

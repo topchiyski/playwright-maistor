@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/topchiyski/playwright-maistor/actions/workflows/ci.yml/badge.svg)](https://github.com/topchiyski/playwright-maistor/actions/workflows/ci.yml)
 [![Nightly](https://github.com/topchiyski/playwright-maistor/actions/workflows/nightly.yml/badge.svg)](https://github.com/topchiyski/playwright-maistor/actions/workflows/nightly.yml)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Ftopchiyski.github.io%2Fplaywright-maistor%2Fmutation%2Fbadge.json)](https://topchiyski.github.io/playwright-maistor/mutation/)
 
 *Maistor* (майстор) is Bulgarian for a master craftsman: the person you call when the job has to be done right, and who shows you how it was done.
 
@@ -12,12 +13,17 @@ This is a test framework built with Playwright and TypeScript. It tests a public
 ## What it shows
 
 - **UI, API and end to end tests**, with page objects and a typed API client. End to end tests set up through the API and check through the UI.
+- **Three browsers**: Chromium, Firefox and WebKit every night.
+- **Business flows in plain language** (Gherkin, with playwright-bdd) on the same page objects and fixtures as the code tests.
 - **Fixtures** that give each test what it needs: pages, an API client, and a fresh customer account that is deleted after the test.
 - **Visual checks** with Playwright's own screenshot comparison, run in CI only.
 - **Network control**: third-party trackers are blocked and counted in every test.
-- **A framework that tests itself**: unit tests that never use the network, and framework tests against a small shop served on your own machine.
+- **A run report beside the standard one**: health at a glance, flaky tests, where the time goes, trends across nights, and findings from named rules. Every number is computed from the run's files.
+- **Results ready for Xray**, as JUnit XML and Cucumber JSON, with an optional uploader.
+- **A framework that tests itself**: unit tests that never use the network, framework tests against a small shop served on your own machine, and mutation testing that checks the unit tests catch real faults.
 - **Strict code**: strict TypeScript, full names enforced by lint rules, no warnings allowed.
-- **CI on GitHub Actions**: fast checks on every push, the full suite every night, and the report published to GitHub Pages.
+- **CI on GitHub Actions**: fast checks on every push, the full suite every night, and the reports published to GitHub Pages after a check for secrets.
+- **Ready for AI coding agents**: Claude Code's project files, Playwright's test agents and browser servers, and a dev container for Codespaces.
 - **Decision records** for every trade-off, in [docs/decisions](docs/decisions).
 
 ## Run it in minutes
@@ -35,6 +41,8 @@ npm run test:self
 
 The unit tests take about two seconds and need no browser. The self-tests start a small local shop and run against it. Neither touches the internet.
 
+Or open it in the browser with everything installed: [open in GitHub Codespaces](https://codespaces.new/topchiyski/playwright-maistor). A Codespace runs on your own GitHub account: it uses your monthly included hours, then is billed to you.
+
 To run the sample suite against the public Toolshop site:
 
 ```sh
@@ -46,8 +54,13 @@ It runs without any settings. To also delete the test accounts it creates, copy 
 
 ## Reports
 
-- Last night's full run: [topchiyski.github.io/playwright-maistor](https://topchiyski.github.io/playwright-maistor/)
-- Every CI run keeps its HTML report, JUnit XML and failure traces as artifacts for 14 days.
+Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topchiyski.github.io/playwright-maistor/):
+
+- [The run report](https://topchiyski.github.io/playwright-maistor/custom/): the view across tests and across nights ([how it works](docs/decisions/0010-run-report-and-its-history.md)).
+- [The standard report](https://topchiyski.github.io/playwright-maistor/standard/): every test's steps, screenshots, videos and traces.
+- [The mutation report](https://topchiyski.github.io/playwright-maistor/mutation/): which planted faults the unit tests caught.
+
+Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 14 days.
 
 Visual checks run only in CI, on Linux. A local run leaves them out.
 
@@ -56,8 +69,14 @@ Visual checks run only in CI, on Linux. A local run leaves them out.
 - [Getting started](docs/getting-started.md): set up, run, read a report.
 - [Architecture](docs/architecture.md): how the parts fit.
 - [Writing a test](docs/writing-a-test.md): your first test, step by step.
+- [Sending results to Xray](docs/xray.md).
+- [Working with AI agents](docs/ai-agents.md): Claude Code, the test agents and the browser servers.
 - [Decision records](docs/decisions): why each choice was made.
 - [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md).
+
+## Author
+
+Built by Stoyan Topchiyski: [LinkedIn](https://www.linkedin.com/in/stoyan-topchiyski/) and [GitHub](https://github.com/topchiyski).
 
 ## License
 
