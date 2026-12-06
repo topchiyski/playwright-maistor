@@ -1,0 +1,46 @@
+# 0002: The sample site
+
+Status: accepted. Date: 2026-12-06.
+
+## Context
+
+The sample suite shows the framework on a real public site, with a UI and an API. The first choice was automationexercise.com. It is a practice site for automation, and its API list page says so.
+
+On 2026-12-06, every address on that site first answered with a verification page ("One moment, please..."). That includes robots.txt, the API list and the API itself. The page runs a script that checks for signs of an automated browser, such as `navigator.webdriver` and a headless user agent. A client passes only if every check passes.
+
+We tried it once in each mode with stock Playwright Chromium (1.65.2), with nothing changed:
+
+- Headless: `navigator.webdriver` was true, and the user agent said `HeadlessChrome`. The real page never loaded. A follow-up API call from the same browser context still got the verification page (`text/html`), not JSON.
+- Headed: `navigator.webdriver` was true. Same result.
+
+Plain HTTP clients such as curl also get only the verification page.
+
+We do not hide automation from a site. We never spoof the user agent, remove the webdriver flag, add stealth plugins or solve challenges. A site that turns automated browsers away has made its choice, and a test framework must respect it.
+
+## Decision
+
+The sample suite runs against Toolshop, a practice web shop for software testing:
+
+- Site: https://practicesoftwaretesting.com (version 5)
+- API: https://api.practicesoftwaretesting.com
+- API description (OpenAPI 3.2.0, "Toolshop API" 5.0.0): https://api.practicesoftwaretesting.com/docs?api-docs.json, shown at https://api.practicesoftwaretesting.com/api/documentation
+- Source and README: https://github.com/testsmith-io/practice-software-testing
+
+What we checked on 2026-12-06, before writing any test:
+
+- No verification gate. The API answered plain HTTP with JSON.
+- The site's robots.txt (https://practicesoftwaretesting.com/robots.txt) starts with "A learning platform for software testing / test automation." It allows `/` and asks crawlers to skip `/account`, `/admin`, `/auth` and `/checkout`. Robots rules are for crawlers that index pages (RFC 9309). A test suite is not a crawler, and nothing on the site forbids automated tests. The API host's robots.txt disallows nothing.
+- No terms page for the hosted site was found. The project's license covers its source code, which we do not copy or host.
+
+## Test accounts
+
+- The suite creates its own customer accounts through `POST /users/register`. Each has a made-up address on example.com and a random password. It never uses the shared demo customers.
+- The API description says "Admin role is required to delete a specific user" (`DELETE /users/{userId}`). A customer cannot delete its own account. To delete the accounts it created, the suite's cleanup signs in as the site's documented demo admin. It uses that admin for this cleanup and nothing else.
+- The admin's address and password come from the environment variables `TOOLSHOP_ADMIN_EMAIL` and `TOOLSHOP_ADMIN_PASSWORD`. In CI they are repository secrets. They are never in the repository. When they are missing, the cleanup is skipped with a warning, and the made-up accounts stay on the shared site.
+- The suite never places an order, so the accounts it creates have no orders that would block deletion.
+
+## Consequences
+
+- The site is shared and public. The full suite runs only at night and on demand, with one worker, never on push.
+- If Toolshop changes or goes down, the nightly run fails with a trace, and the push checks stay green. They never touch the site.
+- If automationexercise.com opens up to automated browsers again, the roadmap has a line to look at it again.

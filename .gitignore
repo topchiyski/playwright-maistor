@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Test output
+playwright-report/
+test-results/
+blob-report/
+.vitest/
+
+# Local settings of the AI coding assistant, with local paths
+.claude/
+CLAUDE.md
+.playwright-mcp/
+
+# Secrets: only the example file is tracked
+.env*
+!.env.example
