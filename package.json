@@ -17,6 +17,8 @@
     "test:self": "playwright test --project=self-test",
     "test:sample": "playwright test --project=sample-chromium --workers=1 --grep-invert @visual",
     "test:visual": "playwright test --project=sample-chromium --workers=1 --grep @visual",
+    "test:bdd": "bddgen && playwright test --project=business-flows-chromium --workers=1",
+    "test:browsers": "playwright test --project=sample-firefox --project=sample-webkit --workers=1",
     "report": "playwright show-report",
     "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:self"
   },
@@ -28,6 +30,7 @@
     "eslint-plugin-unicorn": "80.0.0",
     "globals": "17.15.0",
     "jiti": "2.7.0",
+    "playwright-bdd": "9.2.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.1",

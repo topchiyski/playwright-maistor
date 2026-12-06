@@ -6,6 +6,8 @@ playwright-report/
 test-results/
 blob-report/
 .vitest/
+# Test files that playwright-bdd generates from features/
+.features-gen/
 
 # Local settings of the AI coding assistant, with local paths
 .claude/

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
+import { cucumberReporter, defineBddProject } from 'playwright-bdd';
 
 import { readConfiguration } from './src/configuration/framework-configuration';
 
@@ -14,11 +15,26 @@ const configuration = readConfiguration(process.env);
 const isContinuousIntegration = Boolean(process.env['CI']);
 const selfTestAddress = 'http://127.0.0.1:4173';
 
+// A shared public site: some of its own script files can take about 30 seconds to arrive, and every
+// test starts with an empty cache. The budgets allow for that; see docs/decisions/0002-sample-site.md.
+const sampleProjectSettings = {
+  testDir: './tests/sample',
+  fullyParallel: false,
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
+};
+const sampleSiteAddress = configuration.siteAddress.toString();
+
 const reporters: ReporterDescription[] = [
   isContinuousIntegration ? ['github'] : ['list'],
   // The title is shown at the top of every report, the published one included.
   ['html', { open: 'never', title: 'playwright-maistor test report. Visual checks run only in CI, on Linux.' }],
   ['junit', { outputFile: 'test-results/junit.xml' }],
+  // The custom report is computed from this file (docs/decisions/0010).
+  ['json', { outputFile: 'test-results/results.json' }],
+  // The business flows also in Cucumber's formats, which test management tools import (docs/decisions/0012).
+  cucumberReporter('json', { outputFile: 'test-results/cucumber.json' }),
+  cucumberReporter('junit', { outputFile: 'test-results/cucumber-junit.xml', suiteName: 'playwright-maistor business flows' }),
   ['./src/reporters/request-guard-reporter.ts'],
 ];
 
@@ -47,13 +63,32 @@ export default defineConfig({
     },
     {
       name: 'sample-chromium',
-      testDir: './tests/sample',
-      fullyParallel: false,
-      // A shared public site: some of its own script files can take about 30 seconds to arrive, and every
-      // test starts with an empty cache. The budgets allow for that; see docs/decisions/0002-sample-site.md.
-      timeout: 120_000,
-      expect: { timeout: 15_000 },
-      use: { ...devices['Desktop Chrome'], baseURL: configuration.siteAddress.toString() },
+      ...sampleProjectSettings,
+      use: { ...devices['Desktop Chrome'], baseURL: sampleSiteAddress },
+    },
+    // The business flows: feature files in features/, run by playwright-bdd (docs/decisions/0009).
+    // `npx bddgen` writes their test files into .features-gen/ before Playwright runs them.
+    {
+      ...sampleProjectSettings,
+      ...defineBddProject({
+        name: 'business-flows-chromium',
+        features: 'features/**/*.feature',
+        steps: 'features/steps/**/*.ts',
+      }),
+      use: { ...devices['Desktop Chrome'], baseURL: sampleSiteAddress },
+    },
+    // Visual checks run in Chromium only: one set of baselines to keep (docs/decisions/0006).
+    {
+      name: 'sample-firefox',
+      ...sampleProjectSettings,
+      testIgnore: '**/visual/**',
+      use: { ...devices['Desktop Firefox'], baseURL: sampleSiteAddress },
+    },
+    {
+      name: 'sample-webkit',
+      ...sampleProjectSettings,
+      testIgnore: '**/visual/**',
+      use: { ...devices['Desktop Safari'], baseURL: sampleSiteAddress },
     },
   ],
   webServer: {

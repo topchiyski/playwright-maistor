@@ -9,7 +9,8 @@ const allowedShortNames = ['id', 'to', 'of', 'on', 'at', 'by', 'in', 'is', 'as',
 
 export default defineConfig(
   {
-    ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/', '.vitest/'],
+    // .features-gen/ holds the test files playwright-bdd generates from the feature files.
+    ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/', '.vitest/', '.features-gen/'],
   },
   javascript.configs.recommended,
   typescriptEslint.configs.strictTypeChecked,
@@ -44,6 +45,8 @@ export default defineConfig(
         { selector: ['objectLiteralProperty', 'typeProperty'], modifiers: ['requiresQuotes'], format: null },
         // Environment variable names are fixed by the environment, like process.env itself.
         { selector: 'objectLiteralProperty', filter: { regex: '^TOOLSHOP_[A-Z_]+$', match: true }, format: null },
+        // Gherkin's own step keywords, as playwright-bdd names them; only these three names.
+        { selector: 'variable', filter: { regex: '^(Given|When|Then)$', match: true }, format: ['PascalCase'] },
       ],
       // No escape hatches.
       '@typescript-eslint/no-explicit-any': 'error',
