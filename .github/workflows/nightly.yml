@@ -55,21 +55,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Generate the business flow tests from features/
+        run: npx bddgen
 
       # Tests tagged @local-only meet the site's security check on GitHub runners; they run on
       # developer machines only (docs/decisions/0002), unless a run by hand asks for them.
-      - name: Run the sample suite, visual checks included
+      # One run, one report: the sample suite in three browsers (visual checks in Chromium only) and the
+      # business flows (docs/decisions/0009).
+      - name: Run the sample suite and the business flows
         run: |
+          projects=(--project=sample-chromium --project=sample-firefox --project=sample-webkit --project=business-flows-chromium)
           leave_out=(--grep-invert @local-only)
           if [ "$INCLUDE_LOCAL_ONLY" = "true" ]; then
             leave_out=()
           fi
           if [ "$UPDATE_SNAPSHOTS" = "missing" ]; then
-            npx playwright test --project=sample-chromium --workers=1 "${leave_out[@]}" --update-snapshots=missing
+            npx playwright test "${projects[@]}" --workers=1 "${leave_out[@]}" --update-snapshots=missing
           else
-            npx playwright test --project=sample-chromium --workers=1 "${leave_out[@]}"
+            npx playwright test "${projects[@]}" --workers=1 "${leave_out[@]}"
           fi
 
       - name: Upload the report and results
