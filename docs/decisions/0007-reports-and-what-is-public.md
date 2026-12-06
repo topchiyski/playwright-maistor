@@ -32,7 +32,20 @@ What it never holds:
 - The demo admin's address, password or token. They come from repository secrets and are used only by the `administratorCleanup` fixture. Playwright records the requests of its own API request contexts in traces, so the cleanup does not use one: it signs in and deletes through Node.js's own `fetch` (`src/api/fetch-transport.ts`), which Playwright does not record. The token stays inside the fixture; tests never receive it.
 - Any real person's data. The suite never uses the shared demo customers.
 
+## Since 0.2.0: more public content, and a check before it is published
+
+The published site grows from one report to a landing page with:
+
+- the standard HTML report, now under `standard/`, holding the same content as above, in three browsers and for the business flows;
+- the run report under `custom/`, with `custom/metrics.json`: counts, durations, test titles, project names, tags, the first line of each error, and findings from named rules ([0010](0010-run-report-and-its-history.md));
+- the history under `history/history.json`: for each run its start time, how it started, the commit, the counts and the run time;
+- the mutation report under `mutation/`, with `mutation/badge.json`: the framework's own source code and which planted changes its unit tests caught ([0013](0013-mutation-testing.md)).
+
+None of these holds anything the standard report did not already hold, except the history, which holds only counts and commit hashes.
+
+Reviews alone are not enough, so the publishing job checks the whole site folder before it uploads it. A script searches every file, the trace archives and the standard report's embedded data included, for the values of the job's secrets and for a list of words that must never be public, kept in a repository secret. A hit, an archive it cannot read or a missing word list stops the publishing. Details in [0010](0010-run-report-and-its-history.md).
+
 ## Consequences
 
-- If a change ever puts a secret into a page, a Playwright API request, a step title or an annotation, it would be published. Reviews must check for that. Any new call that carries a secret uses the fetch transport.
+- If a change ever puts a secret into a page, a Playwright API request, a step title or an annotation, the check before publishing stops it. Reviews must still check for that. Any new call that carries a secret uses the fetch transport.
 - Reports are kept by GitHub's own artifact and Pages rules; nothing else stores them.
