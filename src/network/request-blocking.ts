@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 
-import { hostOf, isFirstPartyRequest, isHostInDomains } from './host-rules';
+import { hostOf, isFirstPartyRequest, isHostInDomains, isSiteServiceRequest } from './host-rules';
 
 /** What a blocking rule stopped during one test: the count and the hosts, for the report. */
 export class BlockedRequestLog {
@@ -25,17 +25,19 @@ export class BlockedRequestLog {
 }
 
 /**
- * Lets only first-party requests through and aborts the rest: ads, trackers and analytics.
- * Tests then measure the site, not someone else's servers, and send nothing to third parties.
+ * Lets first-party requests and the named site services through, and aborts the rest: ads, trackers
+ * and analytics. Tests then measure the site, not someone else's servers, and send nothing to third
+ * parties. `serviceHosts` is matched by exact host name (see `siteServiceHosts`).
  */
 export async function blockThirdPartyRequests(
   context: BrowserContext,
   firstPartyDomains: readonly string[],
+  serviceHosts: readonly string[],
 ): Promise<BlockedRequestLog> {
   const log = new BlockedRequestLog();
   await context.route('**/*', async (route) => {
     const address = route.request().url();
-    if (isFirstPartyRequest(address, firstPartyDomains)) {
+    if (isFirstPartyRequest(address, firstPartyDomains) || isSiteServiceRequest(address, serviceHosts)) {
       await route.fallback();
       return;
     }

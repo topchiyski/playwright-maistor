@@ -20,7 +20,8 @@ export const selfTestDomain = '127.0.0.1';
 export const test = pageTest.extend<SelfTestFixtures>({
   blockedThirdPartyRequests: [
     async ({ context }, use) => {
-      await use(await blockThirdPartyRequests(context, [selfTestDomain]));
+      // The local pages use no site services, so none are allowed: every other host is blocked.
+      await use(await blockThirdPartyRequests(context, [selfTestDomain], []));
     },
     { auto: true },
   ],

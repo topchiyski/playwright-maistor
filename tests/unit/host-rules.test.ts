@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { hostOf, isFirstPartyRequest, isHostInDomains } from '../../src/network/host-rules';
+import {
+  hostOf,
+  isFirstPartyRequest,
+  isHostInDomains,
+  isSiteServiceRequest,
+  siteServiceHosts,
+} from '../../src/network/host-rules';
 
 describe('isHostInDomains', () => {
   test('matches the domain itself and its subdomains, ignoring case', () => {
@@ -40,5 +46,28 @@ describe('isFirstPartyRequest', () => {
 
   test('lets addresses without a host through, because the page made them itself', () => {
     expect(isFirstPartyRequest('data:image/svg+xml,<svg/>', firstPartyDomains)).toBe(true);
+  });
+});
+
+describe('isSiteServiceRequest', () => {
+  test('the named list holds only the site security check', () => {
+    expect(siteServiceHosts).toEqual(['challenges.cloudflare.com']);
+  });
+
+  test('lets the site security check through by its exact host name', () => {
+    expect(isSiteServiceRequest('https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/orchestrate', siteServiceHosts)).toBe(true);
+    expect(isSiteServiceRequest('https://CHALLENGES.cloudflare.com/turnstile', siteServiceHosts)).toBe(true);
+  });
+
+  test('does not let other hosts of the same company, subdomains or look-alikes through', () => {
+    expect(isSiteServiceRequest('https://static.cloudflareinsights.com/beacon.min.js', siteServiceHosts)).toBe(false);
+    expect(isSiteServiceRequest('https://cloudflare.com/', siteServiceHosts)).toBe(false);
+    expect(isSiteServiceRequest('https://extra.challenges.cloudflare.com/', siteServiceHosts)).toBe(false);
+    expect(isSiteServiceRequest('https://challenges.cloudflare.com.example.net/', siteServiceHosts)).toBe(false);
+  });
+
+  test('never matches an address without a host, or an empty list', () => {
+    expect(isSiteServiceRequest('data:image/png;base64,AAAA', siteServiceHosts)).toBe(false);
+    expect(isSiteServiceRequest('https://challenges.cloudflare.com/', [])).toBe(false);
   });
 });

@@ -26,3 +26,17 @@ export function isFirstPartyRequest(address: string, firstPartyDomains: readonly
   const host = hostOf(address);
   return host === '' || isHostInDomains(host, firstPartyDomains);
 }
+
+/**
+ * Hosts that are not the site but work for it, allowed one by one and by exact name. Each entry is a
+ * decision (docs/decisions/0004), never an ad, a tracker or analytics.
+ * - challenges.cloudflare.com: the site's own security check. It must be able to run as the site intends;
+ *   blocking it shows a check page instead of the shop.
+ */
+export const siteServiceHosts: readonly string[] = ['challenges.cloudflare.com'];
+
+/** True when the request's host is exactly one of `serviceHosts`: no subdomains and no look-alikes. */
+export function isSiteServiceRequest(address: string, serviceHosts: readonly string[]): boolean {
+  const host = hostOf(address).toLowerCase();
+  return host !== '' && serviceHosts.some((serviceHost) => serviceHost.toLowerCase() === host);
+}

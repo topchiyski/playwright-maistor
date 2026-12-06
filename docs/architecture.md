@@ -48,7 +48,7 @@ One class per page: home, product, sign in, account, cart, and the navigation ba
 
 ### Network (`src/network`)
 
-`blockThirdPartyRequests` routes every request: the shop and its API go on, anything else is aborted and counted by host ([0004](decisions/0004-third-party-requests.md)).
+`blockThirdPartyRequests` routes every request: the shop, its API and the named site services (today only the site's security check, `challenges.cloudflare.com`) go on; anything else is aborted and counted by host ([0004](decisions/0004-third-party-requests.md)).
 
 ### Reporter (`src/reporters`)
 

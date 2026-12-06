@@ -52,7 +52,7 @@ npx playwright show-report
 - Each test shows its steps. A failed test has a screenshot and a video.
 - In CI a failed test is run once more, with a trace. Open the trace from the report to step through the page, the network and the console.
 - The last line of every run says how many requests were blocked:
-  `Request guard: 0 public site requests from 9 self-tests; 24 third-party requests blocked.`
+  `Request guard: 0 public site requests from 10 self-tests; 24 third-party requests blocked.`
   The self-tests must always send 0 requests to the public site.
 
 ## 5. Run one test

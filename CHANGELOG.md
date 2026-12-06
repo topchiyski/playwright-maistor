@@ -10,7 +10,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - A Toolshop API client on a transport interface, with strict reading of every answer.
 - Page objects for the home, product, sign in, account and cart pages.
 - A customer builder with random example.com addresses and strong random passwords.
-- Fixtures: page objects, API client, a customer created and deleted for each test, third-party blocking.
+- Fixtures: page objects, API client, a customer created and deleted for each test, third-party blocking that lets the site's own security check through by name.
 - A request guard reporter that counts blocked third-party requests and any self-test request to the public site.
 - Unit tests that fail on any real network call, and framework self-tests against a local shop.
 - A sample suite against Toolshop: UI, API and end to end tests, tagged `@smoke`, `@ui`, `@api` and `@e2e`.

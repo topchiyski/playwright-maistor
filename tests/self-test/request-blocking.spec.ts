@@ -1,4 +1,4 @@
-import { guardAgainstDomains } from '../../src/network/request-blocking';
+import { blockThirdPartyRequests, guardAgainstDomains } from '../../src/network/request-blocking';
 import { expect, selfTestDomain, test } from '../../src/fixtures/self-test-fixtures';
 
 // The network fixtures, tested on a local page that asks for a script and an image from two other hosts.
@@ -34,6 +34,31 @@ test.describe('request blocking', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect.poll(() => guard.hosts).toEqual(plantedThirdPartyHosts);
     expect(guard.count).toBe(2);
+    await context.close();
+  });
+
+  test('a named site service goes through, and the other third-party hosts stay blocked', async ({ browser }) => {
+    // A fresh context with one planted host named as a site service. A handler registered before the
+    // blocker runs after it and answers the service request locally, so nothing leaves the machine.
+    const serviceHost = 'images.example.org';
+    const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+    let servedRequests = 0;
+    await context.route(
+      (address) => address.hostname === serviceHost,
+      async (route) => {
+        servedRequests += 1;
+        await route.fulfill({ status: 204 });
+      },
+    );
+    const blocked = await blockThirdPartyRequests(context, [selfTestDomain], [serviceHost]);
+    const page = await context.newPage();
+
+    await page.goto('/tracker-page');
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect.poll(() => servedRequests).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => blocked.hosts).toContain('tracker.example.net');
+    expect(blocked.hosts).not.toContain(serviceHost);
     await context.close();
   });
 });

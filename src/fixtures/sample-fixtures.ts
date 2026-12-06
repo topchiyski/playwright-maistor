@@ -5,6 +5,7 @@ import { PlaywrightTransport } from '../api/playwright-transport';
 import { ToolshopApiClient, type Customer } from '../api/toolshop-api-client';
 import { readConfiguration, type FrameworkConfiguration } from '../configuration/framework-configuration';
 import { CustomerBuilder } from '../data/customer-builder';
+import { siteServiceHosts } from '../network/host-rules';
 import { blockThirdPartyRequests, type BlockedRequestLog } from '../network/request-blocking';
 import { annotationTypes } from './annotation-types';
 import { test as pageTest } from './page-fixtures';
@@ -96,7 +97,7 @@ export const test = pageTest.extend<SampleTestFixtures, SampleWorkerFixtures>({
   blockedThirdPartyRequests: [
     async ({ context, configuration }, use, testInfo) => {
       const firstPartyDomains = [configuration.siteAddress.hostname, configuration.apiAddress.hostname];
-      const log = await blockThirdPartyRequests(context, firstPartyDomains);
+      const log = await blockThirdPartyRequests(context, firstPartyDomains, siteServiceHosts);
       await use(log);
       testInfo.annotations.push({
         type: annotationTypes.blockedThirdPartyRequests,
