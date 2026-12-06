@@ -70,5 +70,5 @@ A small shop with the same test ids and page structure as Toolshop, served by `s
 ## CI
 
 - `.github/workflows/ci.yml`, on every push and pull request: lint, types, unit tests, self-tests. Never the public site.
-- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite with one worker, visual checks included, then the report to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
+- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite with one worker, visual checks included and `@local-only` tests left out ([0002](decisions/0002-sample-site.md)), then the report to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
 - Every workflow can only read the repository. Only the Pages deploy job may write, and only to Pages.
