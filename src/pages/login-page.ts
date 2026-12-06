@@ -20,6 +20,7 @@ export class LoginPage {
 
   public async open(): Promise<void> {
     await this.#page.goto('/auth/login');
+    await this.emailField.waitFor();
   }
 
   public async signIn(email: string, password: string): Promise<void> {
