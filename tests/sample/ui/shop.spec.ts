@@ -27,7 +27,12 @@ test.describe('shop user interface', { tag: '@ui' }, () => {
     }
   });
 
-  test('a product added to the cart shows in the badge and the cart', async ({ homePage, productPage, cartPage }) => {
+  // @local-only: on GitHub runners the site shows its security check on the cart page (docs/decisions/0002).
+  test('a product added to the cart shows in the badge and the cart', { tag: '@local-only' }, async ({
+    homePage,
+    productPage,
+    cartPage,
+  }) => {
     await homePage.open();
     const productName = (await homePage.productNames.first().textContent())?.trim() ?? '';
     await homePage.openProduct(productName);

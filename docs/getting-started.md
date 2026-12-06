@@ -72,3 +72,4 @@ npx playwright test --project=self-test --ui
 | `@smoke` | a few fast tests that show the main paths work |
 | `@ui`, `@api`, `@e2e` | the kind of test |
 | `@visual` | screenshot comparison; CI on Linux only |
+| `@local-only` | runs on developer machines, left out of the nightly run ([0002](decisions/0002-sample-site.md)) |

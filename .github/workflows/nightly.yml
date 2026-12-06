@@ -51,12 +51,14 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # Tests tagged @local-only meet the site's security check on GitHub runners; they run on
+      # developer machines only (docs/decisions/0002).
       - name: Run the sample suite, visual checks included
         run: |
           if [ "$UPDATE_SNAPSHOTS" = "missing" ]; then
-            npx playwright test --project=sample-chromium --workers=1 --update-snapshots=missing
+            npx playwright test --project=sample-chromium --workers=1 --grep-invert @local-only --update-snapshots=missing
           else
-            npx playwright test --project=sample-chromium --workers=1
+            npx playwright test --project=sample-chromium --workers=1 --grep-invert @local-only
           fi
 
       - name: Upload the report and results

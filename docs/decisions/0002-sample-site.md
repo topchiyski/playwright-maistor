@@ -46,8 +46,20 @@ What we checked on 2026-12-06, before writing any test:
 - So the sample project gives each test 120 seconds and each assertion 15 seconds. The self-test project keeps Playwright's defaults (30 and 5 seconds), because its pages are served locally and never wait for the network.
 - Adding to the cart works as the page shows it: `POST /carts` answers 201, then `POST /carts/{id}` answers 200, and the page shows an alert, "Product added to shopping cart."
 
+## Two tests run on developer machines only (2026-12-06)
+
+The first two nightly runs on GitHub runners failed the same two tests, each on its retry too:
+
+- `a customer created through the API can sign in through the UI` (`tests/sample/e2e/api-and-ui.spec.ts`), on the account page after sign in.
+- `a product added to the cart shows in the badge and the cart` (`tests/sample/ui/shop.spec.ts`), on the cart page.
+
+In both, the site showed its Cloudflare security check page ("Performing security verification") instead of the shop. On a home connection the site does not show it, and both tests pass there; the runner's data center address is the likely reason. The first run blocked the check itself, which 0004 then fixed by allowing `challenges.cloudflare.com` by name. In the second run the check page loaded and stayed on the check until the assertion timed out. It also asked for `brunhild.challenges.cloudflare.com`, which the exact-name rule blocked. Whether the check would then let a stock browser through, or would need a person, is not proven.
+
+What we do: the two tests are tagged `@local-only`. The nightly workflow leaves them out with `--grep-invert @local-only`; `npm run test:sample` on a developer machine still runs them. Nothing about the browser changes, and the tests never solve, click or wait out a check (see 0004 and the rule above). Every other UI test, the API tests and the visual checks still run in CI. The roadmap has a line to bring the two back.
+
 ## Consequences
 
+- Two of the sample suite's 16 tests run only on developer machines, so the nightly report does not cover sign in through the UI or the cart page.
 - The site is shared and public. The full suite runs only at night and on demand, with one worker, never on push.
 - If Toolshop changes or goes down, the nightly run fails with a trace, and the push checks stay green. They never touch the site.
 - If automationexercise.com opens up to automated browsers again, the roadmap has a line to look at it again.

@@ -13,7 +13,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Fixtures: page objects, API client, a customer created and deleted for each test, third-party blocking that lets the site's own security check through by name.
 - A request guard reporter that counts blocked third-party requests and any self-test request to the public site.
 - Unit tests that fail on any real network call, and framework self-tests against a local shop.
-- A sample suite against Toolshop: UI, API and end to end tests, tagged `@smoke`, `@ui`, `@api` and `@e2e`.
+- A sample suite against Toolshop: UI, API and end to end tests, tagged `@smoke`, `@ui`, `@api` and `@e2e`. Two tests that meet the site's security check on GitHub runners are tagged `@local-only` and left out of the nightly run.
 - Visual checks of two stable pages, run only in CI on Linux.
 - CI on every push and pull request; a nightly run with one worker that publishes its report to GitHub Pages.
 - Dependabot, issue templates and a pull request template.

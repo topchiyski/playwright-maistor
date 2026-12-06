@@ -3,7 +3,8 @@ import { expect, test } from '../../../src/fixtures/sample-fixtures';
 // End to end: set up or read through the API, check through the user interface.
 
 test.describe('API and user interface together', { tag: '@e2e' }, () => {
-  test('a customer created through the API can sign in through the UI', { tag: '@smoke' }, async ({
+  // @local-only: on GitHub runners the site shows its security check on the account page (docs/decisions/0002).
+  test('a customer created through the API can sign in through the UI', { tag: ['@smoke', '@local-only'] }, async ({
     registeredCustomer,
     loginPage,
     accountPage,

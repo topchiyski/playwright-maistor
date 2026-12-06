@@ -16,4 +16,5 @@ What comes next, roughly in order. Each line says why. Version 0.1.0 is the firs
 ## Waiting on others
 
 - **TypeScript 7.** The latest TypeScript is 7. typescript-eslint supports up to 6.0 today, so we use 6.0.3. Move up when typescript-eslint supports 7 ([0001](docs/decisions/0001-versions-and-sources.md)). Dependabot ignores TypeScript major updates until then.
+- **The two `@local-only` tests back in CI.** On GitHub runners the site shows its security check on the account and cart pages. Try allowing the check's subdomains by name, and bring the tests back only if the check passes a stock browser by itself ([0002](docs/decisions/0002-sample-site.md)).
 - **automationexercise.com.** It was the first choice of sample site, but on 2026-12-06 it turned automated browsers away. Look again if that changes ([0002](docs/decisions/0002-sample-site.md)).
