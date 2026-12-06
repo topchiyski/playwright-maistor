@@ -4,7 +4,9 @@ name: Nightly
 # Scheduled at 03:17 UTC, off the hour. It can also be started by hand:
 #   update_snapshots: none     a normal run; a missing or changed visual baseline fails the run
 #   update_snapshots: missing  a baseline run: missing baselines are written and uploaded; the report is not published
-# See docs/decisions/0006-visual-checks.md and 0007-reports-and-what-is-public.md.
+#   include_local_only: true   also runs the tests tagged @local-only, to check whether the site's security
+#                              check now lets them through; off by default and never on the schedule
+# See docs/decisions/0002-sample-site.md, 0006-visual-checks.md and 0007-reports-and-what-is-public.md.
 
 on:
   schedule:
@@ -16,6 +18,10 @@ on:
         type: choice
         options: [none, missing]
         default: none
+      include_local_only:
+        description: 'Also run the tests tagged @local-only (a check of the site security check, by hand only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +39,7 @@ jobs:
       TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
       TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
       UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots || 'none' }}
+      INCLUDE_LOCAL_ONLY: ${{ inputs.include_local_only && 'true' || 'false' }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -52,13 +59,17 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Tests tagged @local-only meet the site's security check on GitHub runners; they run on
-      # developer machines only (docs/decisions/0002).
+      # developer machines only (docs/decisions/0002), unless a run by hand asks for them.
       - name: Run the sample suite, visual checks included
         run: |
+          leave_out=(--grep-invert @local-only)
+          if [ "$INCLUDE_LOCAL_ONLY" = "true" ]; then
+            leave_out=()
+          fi
           if [ "$UPDATE_SNAPSHOTS" = "missing" ]; then
-            npx playwright test --project=sample-chromium --workers=1 --grep-invert @local-only --update-snapshots=missing
+            npx playwright test --project=sample-chromium --workers=1 "${leave_out[@]}" --update-snapshots=missing
           else
-            npx playwright test --project=sample-chromium --workers=1 --grep-invert @local-only
+            npx playwright test --project=sample-chromium --workers=1 "${leave_out[@]}"
           fi
 
       - name: Upload the report and results
