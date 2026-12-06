@@ -25,5 +25,5 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "features", "self-test-site", "*.ts"]
+  "include": ["src", "tests", "features", "scripts", "self-test-site", "*.ts"]
 }

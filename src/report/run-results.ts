@@ -88,12 +88,12 @@ function readTags(spec: JsonRecord, path: string): string[] {
   });
 }
 
-function collectOutcomes(suiteValue: unknown, path: string, titlePath: readonly string[], outcomes: TestOutcome[]): void {
+function collectOutcomes(suiteValue: unknown, path: string, titlePath: readonly string[] | undefined, outcomes: TestOutcome[]): void {
   const suite = readRecord(suiteValue, path);
   const suiteTitle = readString(suite, 'title', path);
-  // The file suite's title is the file name; the report shows titles without it.
-  const isFileSuite = suiteTitle === suite['file'];
-  const titles = isFileSuite || suiteTitle === '' ? titlePath : [...titlePath, suiteTitle];
+  // The report's top level suites are files (titlePath is undefined there); their title is the file
+  // path, which the page shows apart, so titles start at the first describe block.
+  const titles = titlePath === undefined ? [] : suiteTitle === '' ? titlePath : [...titlePath, suiteTitle];
 
   readArray(suite, 'specs', path).forEach((specValue, specIndex) => {
     const specPath = `${path}.specs[${String(specIndex)}]`;
@@ -132,7 +132,7 @@ export function readPlaywrightJsonReport(report: unknown): RunResults {
   const stats = readRecord(root['stats'], 'report.stats');
   const outcomes: TestOutcome[] = [];
   readArray(root, 'suites', 'report').forEach((suite, index) => {
-    collectOutcomes(suite, `report.suites[${String(index)}]`, [], outcomes);
+    collectOutcomes(suite, `report.suites[${String(index)}]`, undefined, outcomes);
   });
   return {
     startTime: readString(stats, 'startTime', 'report.stats'),

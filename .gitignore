@@ -8,6 +8,11 @@ blob-report/
 .vitest/
 # Test files that playwright-bdd generates from features/
 .features-gen/
+# The built site, the mutation reports and their working folder
+site/
+reports/
+.stryker-tmp/
+previous-history.json
 
 # Local settings of the AI coding assistant, with local paths
 .claude/
