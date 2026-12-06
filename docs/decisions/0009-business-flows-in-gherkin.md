@@ -24,7 +24,7 @@ How it is built:
 - The steps run on the same fixtures as the plain sample tests, merged with playwright-bdd's own base test (`features/steps/business-flow-fixtures.ts`). Third party blocking and the account that is created and deleted for each test come for free.
 - Tags in the feature files become Playwright tags. `@local-only` on the account scenario keeps it out of the nightly run for the reason in [0002](0002-sample-site.md), exactly as for the plain test it mirrors.
 - `npx bddgen` turns the feature files into test files in `.features-gen/` (ignored by git); `npm run test:bdd` runs it first.
-- The run writes Cucumber JSON (`test-results/cucumber.json`) and JUnit XML (`test-results/cucumber-junit.xml`). Xray and most other test management tools import both.
+- The run writes Cucumber JSON (`test-results/cucumber.json`) and JUnit XML (`test-results/cucumber-junit.xml`). Xray and most other test management tools import both; the optional Xray upload is in [0012](0012-xray-results.md).
 
 ## Consequences
 

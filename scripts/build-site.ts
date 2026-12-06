@@ -83,6 +83,17 @@ if (existsSync(mutationJson)) {
   scorePercent = mutationScorePercent(countMutants(JSON.parse(readFileSync(mutationJson, 'utf8')) as unknown));
   const strykerConfiguration = JSON.parse(readFileSync(options['stryker-config'], 'utf8')) as { thresholds: { high: number; low: number } };
   cpSync(options['mutation-report'], path.join(output, 'mutation'), { recursive: true });
+  // StrykerJS records the folder it ran in (projectRoot, and paths in error stacks); the site never
+  // carries the build machine's folder, in any of the forms it is written in.
+  const projectRoot = process.cwd();
+  const rootForms = [JSON.stringify(projectRoot).slice(1, -1), projectRoot, projectRoot.replaceAll('\\', '/')];
+  for (const fileName of ['index.html', 'mutation.json']) {
+    const filePath = path.join(output, 'mutation', fileName);
+    if (existsSync(filePath)) {
+      const text = readFileSync(filePath, 'utf8');
+      writeFileSync(filePath, rootForms.reduce((result, form) => result.replaceAll(form, '.'), text));
+    }
+  }
   const badge = mutationBadge(scorePercent, strykerConfiguration.thresholds.high, strykerConfiguration.thresholds.low);
   writeFileSync(path.join(output, 'mutation', 'badge.json'), `${JSON.stringify(badge)}\n`);
 }

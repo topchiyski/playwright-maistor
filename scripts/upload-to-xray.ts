@@ -1,0 +1,29 @@
+/**
+ * Uploads the run's results to Xray Cloud, when its settings are present (names in .env.example).
+ * Without them it prints one line saying it was skipped, and succeeds. See docs/xray.md.
+ *
+ * Run after the tests: npx jiti scripts/upload-to-xray.ts
+ */
+import { existsSync, readFileSync } from 'node:fs';
+
+import { uploadRunResults } from '../src/xray/upload-results';
+import { XrayClient } from '../src/xray/xray-client';
+import { readXraySettings } from '../src/xray/xray-settings';
+
+// A local .env file is optional, as for the tests; CI sets real environment variables instead.
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
+const result = readXraySettings(process.env);
+if (result.kind === 'off') {
+  console.log(`Xray upload skipped: ${result.reason}.`);
+} else {
+  await uploadRunResults(result.settings, {
+    client: new XrayClient(result.settings.baseAddress),
+    readResultFile: (filePath) => (existsSync(filePath) ? readFileSync(filePath, 'utf8') : undefined),
+    log: (line) => {
+      console.log(line);
+    },
+  });
+}

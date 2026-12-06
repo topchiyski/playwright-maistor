@@ -44,7 +44,7 @@ export default defineConfig(
         { selector: 'import', format: ['camelCase', 'PascalCase'] },
         { selector: ['objectLiteralProperty', 'typeProperty'], modifiers: ['requiresQuotes'], format: null },
         // Environment variable names are fixed by the environment, like process.env itself.
-        { selector: 'objectLiteralProperty', filter: { regex: '^TOOLSHOP_[A-Z_]+$', match: true }, format: null },
+        { selector: 'objectLiteralProperty', filter: { regex: '^(TOOLSHOP|XRAY)_[A-Z_]+$', match: true }, format: null },
         // Gherkin's own step keywords, as playwright-bdd names them; only these three names.
         { selector: 'variable', filter: { regex: '^(Given|When|Then)$', match: true }, format: ['PascalCase'] },
       ],
