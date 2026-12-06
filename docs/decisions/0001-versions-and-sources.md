@@ -59,9 +59,9 @@ We name `ubuntu-26.04` instead of `ubuntu-latest`. Then the runner does not chan
 | Tool | Installed | Latest stable | Source | Read |
 |---|---|---|---|---|
 | Git for Windows | 2.56.1.windows.1 | 2.56.1.windows.2 | https://github.com/git-for-windows/git/releases | 2026-12-06 |
-| GitHub CLI | 2.104.0 | 2.106.1 | https://github.com/cli/cli/releases | 2026-12-06 |
+| GitHub CLI | 2.106.1 | 2.106.1 | https://github.com/cli/cli/releases | 2026-12-06 |
 
-Both are upgraded on the maintainer's machine with `winget upgrade`. The framework does not depend on either version.
+GitHub CLI was upgraded on the maintainer's machine with `winget upgrade` from 2.104.0 to 2.106.1. For Git for Windows, `winget upgrade` found no newer package in its configured sources on 2026-12-06, so 2.56.1.windows.1 stays installed until the winget package catches up with the release page. The framework does not depend on either version.
 
 ## Lint rules for full names
 
