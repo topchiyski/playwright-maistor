@@ -15,6 +15,7 @@
     "src/report/run-history.ts",
     "src/report/insight-rules.ts",
     "src/report/mutation-score.ts",
+    "src/report/site-size.ts",
     "src/xray/xray-settings.ts"
   ],
   "coverageAnalysis": "perTest",

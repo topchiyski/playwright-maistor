@@ -93,4 +93,13 @@ describe('the landing page', () => {
     expect(html).toContain('This run made no mutation report.');
     expect(html).not.toContain('href="mutation/"');
   });
+
+  test('says where the traces are when the site build left them out, and only then', () => {
+    const base = { statistics, mutationScorePercent: undefined, repositoryAddress: 'https://github.com/example/repository', themeStyles: '' };
+    const withoutTraces = renderLandingPage({ ...base, tracesLeftOut: true });
+    expect(withoutTraces).toContain("This run's traces were too big to publish");
+    expect(withoutTraces).toContain('href="https://github.com/example/repository/actions/workflows/nightly.yml"');
+    expect(renderLandingPage({ ...base, tracesLeftOut: false })).not.toContain('too big to publish');
+    expect(renderLandingPage(base)).not.toContain('too big to publish');
+  });
 });

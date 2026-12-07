@@ -50,7 +50,9 @@ export default defineConfig({
   },
   use: {
     testIdAttribute: 'data-test',
-    trace: 'on-first-retry',
+    // In CI a trace keeps page snapshots, network and console, but not the film strip of screenshots:
+    // a test that waits out its timeout once made a 426 MB trace (docs/decisions/0007).
+    trace: isContinuousIntegration ? { mode: 'on-first-retry', screenshots: false } : 'on-first-retry',
     screenshot: 'only-on-failure',
     // No videos in CI: the published site must stay under GitHub Pages' 1 GB (docs/decisions/0007).
     video: isContinuousIntegration ? 'off' : 'retain-on-failure',

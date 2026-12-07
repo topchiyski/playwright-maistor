@@ -60,7 +60,14 @@ const reportPage = renderReportPage({
   repositoryAddress: 'https://github.com/topchiyski/playwright-maistor',
   themeStyles,
 });
-const landingPage = renderLandingPage({ statistics, mutationScorePercent: 82.5, repositoryAddress: 'https://github.com/topchiyski/playwright-maistor', themeStyles });
+// With the notice a too big site shows, so the accessibility checker reads that too.
+const landingPage = renderLandingPage({
+  statistics,
+  mutationScorePercent: 82.5,
+  repositoryAddress: 'https://github.com/topchiyski/playwright-maistor',
+  themeStyles,
+  tracesLeftOut: true,
+});
 
 const pageAddress = 'http://127.0.0.1:4173/report-under-test/';
 

@@ -10,7 +10,7 @@
  * Run: npx jiti scripts/build-site.ts --trigger nightly --commit <sha> [--previous-history <file>]
  * Every number comes from the files named below; see docs/decisions/0010.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -21,6 +21,7 @@ import { renderReportPage, reportMetrics } from '../src/report/report-page';
 import { appendToHistory, computeTrends, readHistory, summarizeRun, type RunTrigger } from '../src/report/run-history';
 import { readPlaywrightJsonReport } from '../src/report/run-results';
 import { computeRunStatistics } from '../src/report/run-statistics';
+import { planTraces, siteSizeLimitBytes, type SizedFile } from '../src/report/site-size';
 
 const { values: options } = parseArgs({
   options: {
@@ -72,7 +73,7 @@ writeFileSync(
 writeFileSync(path.join(siteFolder, 'custom', 'metrics.json'), `${JSON.stringify(reportMetrics(statistics, trends), undefined, 2)}\n`);
 writeFileSync(path.join(siteFolder, 'history', 'history.json'), `${JSON.stringify(history, undefined, 2)}\n`);
 
-// Playwright's standard report, unchanged.
+// Playwright's standard report, unchanged, unless the site would be too big for GitHub Pages (below).
 if (existsSync(options['standard-report'])) {
   cpSync(options['standard-report'], path.join(siteFolder, 'standard'), { recursive: true });
 }
@@ -99,13 +100,41 @@ if (existsSync(mutationReportPath)) {
   writeFileSync(path.join(siteFolder, 'mutation', 'badge.json'), `${JSON.stringify(badge)}\n`);
 }
 
+// GitHub Pages refuses a site over 1 GB. Past the guard's limit the trace archives stay out of the
+// published copy; the run's own download keeps them (src/report/site-size.ts, docs/decisions/0007).
+function sizedFiles(folder: string): SizedFile[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const entryPath = path.join(entry.parentPath, entry.name);
+      return { sitePath: path.relative(folder, entryPath).replaceAll('\\', '/'), sizeBytes: statSync(entryPath).size };
+    });
+}
+
+const tracePlan = planTraces(sizedFiles(siteFolder));
+for (const tracePath of tracePlan.tracesToLeaveOut) {
+  rmSync(path.join(siteFolder, tracePath));
+}
+const tracesLeftOut = tracePlan.tracesToLeaveOut.length > 0;
+const megabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(0)} MB`;
+if (tracesLeftOut) {
+  console.log(
+    `The site weighed ${megabytes(tracePlan.siteBytes)}, over the limit of ${megabytes(siteSizeLimitBytes)}: ` +
+      `${String(tracePlan.tracesToLeaveOut.length)} trace archives left out, ${megabytes(tracePlan.siteBytesAfter)} now.`,
+  );
+}
+if (tracePlan.siteBytesAfter > siteSizeLimitBytes) {
+  console.log(`Warning: the site still weighs ${megabytes(tracePlan.siteBytesAfter)}; GitHub Pages may refuse it.`);
+}
+
 writeFileSync(
   path.join(siteFolder, 'index.html'),
-  renderLandingPage({ statistics, mutationScorePercent: scorePercent, repositoryAddress: options.repository, themeStyles }),
+  renderLandingPage({ statistics, mutationScorePercent: scorePercent, repositoryAddress: options.repository, themeStyles, tracesLeftOut }),
 );
 
 console.log(
   `Site built in ${siteFolder}: ${String(statistics.totals.tests)} tests, ${String(findings.length)} findings, ` +
     `${String(history.entries.length)} history entries (${String(trends.nightlyRuns)} nightly), ` +
-    `mutation score ${scorePercent === undefined ? 'none' : `${String(scorePercent)}%`}.${historyNotice === undefined ? '' : ` ${historyNotice}`}`,
+    `mutation score ${scorePercent === undefined ? 'none' : `${String(scorePercent)}%`}, ` +
+    `${megabytes(tracePlan.siteBytesAfter)}.${historyNotice === undefined ? '' : ` ${historyNotice}`}`,
 );

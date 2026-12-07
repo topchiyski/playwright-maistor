@@ -13,11 +13,17 @@ export interface LandingPageInput {
   readonly mutationScorePercent: number | undefined;
   readonly repositoryAddress: string;
   readonly themeStyles: string;
+  /** True when the site build left the traces out to stay under GitHub Pages' size limit (site-size.ts). */
+  readonly tracesLeftOut?: boolean;
 }
 
 export function renderLandingPage(input: LandingPageInput): string {
   const { statistics, mutationScorePercent, repositoryAddress } = input;
   const passRate = formatPercent(statistics.totals.passRatePercent);
+  const tracesNotice =
+    input.tracesLeftOut === true
+      ? `<p class="card notice small" role="note">This run's traces were too big to publish, so the report's trace links open nothing. The traces are in the run's download on <a href="${escapeHtml(repositoryAddress)}/actions/workflows/nightly.yml">GitHub Actions</a>, kept for 14 days.</p>`
+      : '';
   const mutationCard =
     mutationScorePercent === undefined
       ? `<article class="card landing-card">
@@ -55,7 +61,8 @@ ${input.themeStyles}
   <div class="landing-grid">
     <article class="card landing-card">
       <h2>Playwright's standard report</h2>
-      <p class="quiet">Every test with its steps, errors, screenshots, videos and traces. Start here to see why one test failed.</p>
+      <p class="quiet">Every test with its steps, errors, screenshots and traces. Start here to see why one test failed.</p>
+      ${tracesNotice}
       <a class="open" href="standard/">Open the standard report</a>
     </article>
     <article class="card landing-card">

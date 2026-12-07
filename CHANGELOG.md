@@ -28,6 +28,8 @@ The second wave: business flows, the run report, Xray, mutation testing, and the
 - The site's security check is now allowed on its `brunhild` subdomain too.
 - The published report moved under `standard/`; the site's front page is now the landing page.
 - A nightly run started by hand can include the `@local-only` tests, to check whether the site's security check now lets them through.
+- Tests that add to the cart pick the first product in stock, because the shop's stock is shared and changes.
+- The published site stays under GitHub Pages' 1 GB: CI records no videos, its traces leave out the film strip, and over 900 MB the site build leaves the traces out and says so on the landing page.
 
 ## [0.1.0] - 2026-12-06
 

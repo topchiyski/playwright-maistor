@@ -17,7 +17,10 @@ Every run writes:
 | JUnit XML | `test-results/junit.xml` | CI tools and dashboards |
 | Request guard summary | `test-results/request-guard-summary.json`, and one line at the end of the run | anyone checking that the push checks never touched the public site (0004) |
 
-On failure a test keeps a screenshot, and on a developer machine a video too; a retried test (CI only) keeps a trace. CI records no videos since 7 December 2026: the run by hand that day uploaded 1.6 GB to GitHub Pages, over its 1 GB limit, with about 9 MB per video.
+On failure a test keeps a screenshot, and on a developer machine a video too; a retried test (CI only) keeps a trace. CI records no videos since 7 December 2026: the run by hand that day uploaded 1.6 GB to GitHub Pages, over its 1 GB limit. Measured on the published site, a video was about 9 MB, but a trace of a test that waited out its 2 minute timeout was 426 MB. So two more limits:
+
+- In CI a trace keeps page snapshots, network and console, but not the film strip of screenshots.
+- The site build adds up the site (`src/report/site-size.ts`). Over 900 MB, it leaves all trace archives out of the published copy, and the landing page says so and points to the run's own download on GitHub Actions, kept 14 days. A reader then cannot open those traces from the public report; we accept that on a bad night rather than a site that fails to publish.
 
 The HTML report of the nightly run, and of a full manual run, is published to GitHub Pages. A baseline run (0006) is not published. The report's title says that visual checks run only in CI, on Linux.
 
