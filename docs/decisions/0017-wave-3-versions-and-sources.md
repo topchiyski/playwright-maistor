@@ -29,7 +29,7 @@ The Playwright docs recommend pinning the image to the project's Playwright vers
 
 ## Docker actions for CI
 
-The image workflow uses the first two. The other two are for publishing, which is planned and not built yet ([0018](0018-container-image.md)).
+The image workflow uses the first two. The publishing workflow uses all four ([0018](0018-container-image.md)).
 
 | Action | Version | Source | Read |
 |---|---|---|---|
@@ -46,6 +46,7 @@ Read on 2026-12-07:
 - Publishing from a workflow with `GITHUB_TOKEN` links the package to the repository that holds the workflow. https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
 - "When you first publish a package that is scoped to your personal account, the default visibility is private and only you can see the package." A linked package inherits the repository's access permissions, but not its visibility. https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility
 - "Once you make a package public, you cannot make it private again." Same page.
+- Seen later the same day: the first publish of `ghcr.io/topchiyski/playwright-maistor` (0.3.0, by `publish-image.yml` with `GITHUB_TOKEN`) came out public, not private. Its package page showed "Visibility: Public" to a visitor who was not signed in. Why is not known. Do not rely on the default being private: look at the package page after a first publish.
 - A deleted package can be restored within 30 days, while the same name and version are not reused. A public package cannot be deleted when any version has more than 5,000 downloads; then only GitHub Support can help. https://docs.github.com/en/packages/learn-github-packages/deleting-and-restoring-a-package
 
 ## The docs site generator

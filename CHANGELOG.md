@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- The docs said the published container image starts private. The first publish, 0.3.0, came out public, and it stays public. Records 0017 and 0018, the architecture page and the roadmap now say so, and the README shows how to pull it.
+
 ## [0.3.0] - 2026-12-07
 
 The third wave: an optional container image, a tested migration guide from Selenium, and a higher mutation score.

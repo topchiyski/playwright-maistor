@@ -62,14 +62,21 @@ hand, it stops unless it was started on a version tag too.
 - It builds the image once, runs the self-tests and guide samples in it, and gives it the two-part check above.
   It stops first if the private word list is not set, because the check would then be incomplete.
 - It then publishes that same image, not a second build, so the image people pull is the image that was
-  tested. Its tags are the version, its minor line and the commit (for example 0.3.0, 0.3 and sha-63f3c1b),
+  tested. Its tags are the version, its minor line and the commit (for 0.3.0: 0.3.0, 0.3 and sha-3bde230),
   never only `latest`.
 
-A new package starts private. Once a package is public it can never be made private again. A public package
-can be deleted only while no version has more than 5,000 downloads, and a deleted package can be restored
-within 30 days ([GitHub docs](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility),
+GitHub's docs say a new package starts private, and this record expected that. The first publish, 0.3.0 on
+2026-12-07, came out public instead; why is not known ([0017](0017-wave-3-versions-and-sources.md)). The
+maintainer chose to keep it public: it holds the public repository's files and public third-party code, and it
+passed the checks above before it was published. Pull it with
+`docker pull ghcr.io/topchiyski/playwright-maistor:0.3.0`, or build it from the repository as the README shows.
+
+Once a package is public it can never be made private again. A public package can be deleted only while no
+version has more than 5,000 downloads, and a deleted package can be restored within 30 days ([GitHub docs](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility),
 [deleting and restoring](https://docs.github.com/en/packages/learn-github-packages/deleting-and-restoring-a-package)).
-Until an image is published and public, the README's route builds the image from the repository.
+
+Not yet done: a CI job that pulls the published image and runs it, to prove that the image people pull works,
+not only the image that was built. It is planned for the fourth wave ([ROADMAP](../../ROADMAP.md)).
 
 ## Trade-offs
 

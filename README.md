@@ -58,7 +58,13 @@ It runs without any settings. To also delete the test accounts it creates, copy 
 
 No Node.js and no browsers to install: you need only [Docker](https://docs.docker.com/get-started/get-docker/). The image is built on Playwright's own image for the same Playwright version, with the browsers inside. The npm route above stays the one for everyday work.
 
-Build the image once:
+Pull the published image for a release:
+
+```sh
+docker pull ghcr.io/topchiyski/playwright-maistor:0.3.0
+```
+
+Then use `ghcr.io/topchiyski/playwright-maistor:0.3.0` in place of `playwright-maistor` in the commands below. Or build the image yourself, once:
 
 ```sh
 docker build --tag playwright-maistor .
