@@ -1,6 +1,7 @@
 name: CI
 
-# The push checks: lint, types, unit tests and the framework's own tests against a local shop.
+# The push checks: lint, types, unit tests, the framework's own tests against a local shop, and the
+# migration guide: its samples and its built pages (docs/decisions/0019).
 # They never touch the public sample site; that runs nightly (nightly.yml).
 
 on:
@@ -55,8 +56,13 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Framework self-tests (local shop only)
-        run: npm run test:self
+      - name: Build the migration guide
+        run: npm run guide:build
+
+      # One run, one report: the framework's self-tests, the guide's samples, and the built guide's pages
+      # (each answers, passes the accessibility checker in light and dark, shows the code that ran). Local only.
+      - name: Framework self-tests, guide samples and guide pages (local shop only)
+        run: npx playwright test --project=self-test --project=guide-samples --project=guide-site
 
       # Every upload of a run's results is checked first, like the published site (docs/decisions/0007).
       # Secrets are not given to pull requests from forks or to Dependabot; then nothing is checked or uploaded.

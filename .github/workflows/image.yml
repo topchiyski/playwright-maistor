@@ -70,13 +70,14 @@ jobs:
 
       # The documented command with another npm script at its end. The mounted folder must be writable by
       # the image's non-root user.
-      - name: Run the self-tests in the image
+      # The self-tests and the migration guide's samples, both against the local shop (docs/decisions/0019).
+      - name: Run the self-tests and the guide samples in the image
         run: |
           mkdir -p image-results
           chmod a+w image-results
           docker run --rm --init --ipc=host --env CI=true \
             --volume "$PWD/image-results:$APPLICATION_FOLDER/test-results" \
-            "$IMAGE_TAG" npm run test:self
+            "$IMAGE_TAG" npm run test:local
 
       # Everything the Dockerfile adds on top of Playwright's image, in two folders (docs/decisions/0018):
       #   image-full-check   the repository's own files, the names of every added file, and the build history

@@ -1,7 +1,8 @@
 name: Nightly
 
 # The full sample suite against the public Toolshop site, with one worker, mutation testing, then the
-# site on GitHub Pages: the standard report, the run report with its history, and the mutation report.
+# site on GitHub Pages: the standard report, the run report with its history, the mutation report, and
+# the migration guide after its samples and pages were checked (docs/decisions/0019).
 # Scheduled at 03:17 UTC, off the hour. It can also be started by hand:
 #   update_snapshots: none     a normal run; a missing or changed visual baseline fails the run
 #   update_snapshots: missing  a baseline run: missing baselines are written and uploaded; nothing is published
@@ -182,7 +183,7 @@ jobs:
     # Build failed runs too: a red report is the most useful one. Never for a baseline run.
     if: ${{ !cancelled() && (inputs.update_snapshots || 'none') != 'missing' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -228,6 +229,21 @@ jobs:
         run: >-
           npx jiti scripts/build-site.ts --trigger "$RUN_TRIGGER" --commit "$GITHUB_SHA"
           --previous-history previous-history.json --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+
+      # The migration guide goes into site/guide, after its samples ran and its pages were checked here:
+      # each page answers, passes the accessibility checker in light and dark, and shows the code that ran.
+      # The run's own files were read by the site build above, so this run may replace them (docs/decisions/0019).
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the migration guide into the site
+        run: npm run guide:build
+
+      - name: Run the guide samples and check the built guide's pages (local shop only)
+        run: npx playwright test --project=guide-samples --project=guide-site
+
+      - name: Write the guide samples badge
+        run: npx jiti scripts/write-guide-badge.ts --results test-results/results.json --output site/guide/badge.json
 
       # The upload leaves out hidden files such as .nvmrc, so the version travels as a plain file.
       - name: Write the Node.js version for the publishing job
