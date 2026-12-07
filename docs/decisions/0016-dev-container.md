@@ -8,7 +8,8 @@ Trying a test framework should not start with an hour of installing Node.js and 
 
 ## Decision
 
-- `.devcontainer/devcontainer.json` uses Microsoft's TypeScript and Node.js image, `mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie`: Node.js 26, the line in `.nvmrc`, on Debian 13 ([0008](0008-wave-2-versions-and-sources.md)).
+- `.devcontainer/devcontainer.json` uses Microsoft's Debian 13 base image, `mcr.microsoft.com/devcontainers/base:trixie`, and the Node.js feature, which installs exactly the Node.js version in `.nvmrc` (26.14.0) and the npm version `package.json` requires (11.21.3).
+- A first version used Microsoft's TypeScript and Node.js image (`typescript-node:5-26-trixie`). Its first CI build, on 7 December 2026, failed: the image carried Node.js 26.13.1 and npm 11.20.0, and `npm ci` refused them, because `package.json` asks for at least the versions in use ([0008](0008-wave-2-versions-and-sources.md)). An image follows a Node.js line with some delay; the feature takes the exact version.
 - After the container is created it runs `npm ci` and installs Chromium, Firefox and WebKit with their system libraries, so every command in the README works at once.
 - It asks Codespaces for 4 cores and 8 GB of memory: three browsers and the TypeScript tools are slow below that.
 - It adds three editor extensions: Playwright's test runner, ESLint and Vitest's test explorer.
@@ -16,6 +17,6 @@ Trying a test framework should not start with an hour of installing Node.js and 
 
 ## Consequences
 
-- The image tag follows Node.js 26. When `.nvmrc` moves to a new long term support line, the tag moves with it, and the workflow proves the change.
+- The Node.js and npm versions in the container file must move with `.nvmrc` and `package.json`. A change to `package.json` runs the workflow, so a version left behind shows up there.
 - The workflow checks that the container builds and the unit tests pass in it. It does not run the sample suite there, because the public site is used by the nightly run only.
 - A Codespace runs on the user's own GitHub account: it uses their monthly included hours, then is billed to them. The README says so next to the link.

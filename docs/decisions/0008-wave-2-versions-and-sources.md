@@ -33,7 +33,8 @@ The widely used checker, axe-core with its Playwright package, is under the Mozi
 
 | Item | Version | Source | Read |
 |---|---|---|---|
-| Base image | `mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie` (image line 5, Node.js 26, Debian 13) | https://mcr.microsoft.com/v2/devcontainers/typescript-node/tags/list | 2026-12-06 |
+| Base image | `mcr.microsoft.com/devcontainers/base:trixie` (Debian 13); replaced `typescript-node:5-26-trixie`, which carried Node.js 26.13.1 ([0016](0016-dev-container.md)) | https://mcr.microsoft.com/v2/devcontainers/base/tags/list | 2026-12-07 |
+| Node.js feature | `ghcr.io/devcontainers/features/node:2` (2.1.2), with `version` 26.14.0 and `npmVersion` 11.21.3; it puts Node.js on the path of every shell | https://github.com/devcontainers/features/blob/main/src/node/devcontainer-feature.json | 2026-12-07 |
 | devcontainers/ci | v0.3 (builds the container in CI and runs a command in it; `push: never` publishes nothing) | https://github.com/devcontainers/ci, https://github.com/devcontainers/ci/blob/main/docs/github-action.md | 2026-12-06 |
 | Format | `image`, `features`, `postCreateCommand`, `customizations` | https://containers.dev/implementors/json_reference/ | 2026-12-06 |
 
