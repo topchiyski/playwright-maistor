@@ -18,6 +18,6 @@ Playwright ships three test agents for AI coding tools: a planner, a generator a
 
 ## Consequences
 
-- An agent's test is a first draft: it uses raw locators and `@playwright/test` directly. Moving it onto the fixtures and page objects is a human step, described in docs/ai-agents.md.
+- An agent's test is a first draft. The agents read `CLAUDE.md` and the rules, and in the recorded example the draft already used the fixtures and page objects, but it had never been run and failed on its first run. Running it, reading every assertion and rewriting it to the framework's standards are human steps, described in docs/ai-agents.md.
 - The healer can mark a test `test.fixme`. A reviewer must agree with its reason before such a change is merged.
 - Claude Code asks each person before it starts a project server for the first time, so nobody runs them without knowing.

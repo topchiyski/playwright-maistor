@@ -4,7 +4,6 @@ What comes next, roughly in order. Each line says why. Version 0.1.0 was the fir
 
 ## Next
 
-- **A recorded example of the test agents.** The planner on one Toolshop page, then the generator, then a rewrite to this framework's standards, with every change listed, in [docs/ai-agents.md](docs/ai-agents.md). The setup is in place; the example is not recorded yet.
 - **A higher mutation score.** The run report's rules (`src/report/insight-rules.ts`) score lowest. More tests there, then the break threshold rises, always to a multiple of five ([0013](docs/decisions/0013-mutation-testing.md)).
 - **A Docker image** with the framework and its browsers, for teams that run tests in their own containers.
 - **Jenkins and GitLab pipelines**, each run green, next to GitHub Actions, for teams that do not use GitHub.

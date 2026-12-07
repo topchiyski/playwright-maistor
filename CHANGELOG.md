@@ -18,6 +18,7 @@ The second wave: business flows, the run report, Xray, mutation testing, and the
 - Mutation testing with StrykerJS on every push and every night, with a break threshold of 75 percent and a badge.
 - Accessibility checks of the report pages in light and dark mode.
 - Playwright's test agents, Playwright's test server and the Playwright browser server for Claude Code, with a seed test.
+- A recorded example of the test agents in docs/ai-agents.md: the planner's plan, the generator's draft, what each got wrong, and the rewrite, which became a product page test in the sample suite.
 - Claude Code project files: `CLAUDE.md`, two rules, two skills, and settings that deny reading `.env` files and force pushes and lint each edited file.
 - A dev container for Codespaces, built and checked in CI.
 - Decision records 0008 to 0016, docs/xray.md and docs/ai-agents.md.
