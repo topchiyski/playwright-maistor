@@ -44,6 +44,10 @@ jobs:
       - name: Unit tests (no network)
         run: npm run test:unit
 
+      # Well under a minute; fails below the break threshold in stryker.config.json (docs/decisions/0013).
+      - name: Mutation testing
+        run: npm run test:mutation
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 

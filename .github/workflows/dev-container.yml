@@ -1,0 +1,46 @@
+name: Dev container
+
+# Builds the Codespaces dev container exactly as Codespaces would, then runs the unit tests inside it,
+# so a broken container shows up here and not in someone's first Codespace. Publishes nothing.
+# See docs/decisions/0016-dev-container.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.devcontainer/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dev-container.yml'
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dev-container.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dev-container-unit-tests:
+    name: Build the dev container and run the unit tests in it
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build the container, then run the unit tests inside it
+        uses: devcontainers/ci@v0.3
+        with:
+          imageName: playwright-maistor-dev-container
+          push: never
+          runCmd: npm run test:unit

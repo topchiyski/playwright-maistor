@@ -1,12 +1,14 @@
 name: Nightly
 
-# The full sample suite against the public Toolshop site, with one worker, then the report on GitHub Pages.
+# The full sample suite against the public Toolshop site, with one worker, mutation testing, then the
+# site on GitHub Pages: the standard report, the run report with its history, and the mutation report.
 # Scheduled at 03:17 UTC, off the hour. It can also be started by hand:
 #   update_snapshots: none     a normal run; a missing or changed visual baseline fails the run
-#   update_snapshots: missing  a baseline run: missing baselines are written and uploaded; the report is not published
+#   update_snapshots: missing  a baseline run: missing baselines are written and uploaded; nothing is published
 #   include_local_only: true   also runs the tests tagged @local-only, to check whether the site's security
 #                              check now lets them through; off by default and never on the schedule
-# See docs/decisions/0002-sample-site.md, 0006-visual-checks.md and 0007-reports-and-what-is-public.md.
+# See docs/decisions/0002-sample-site.md, 0006-visual-checks.md, 0007-reports-and-what-is-public.md,
+# 0010-run-report-and-its-history.md, 0012-xray-results.md and 0013-mutation-testing.md.
 
 on:
   schedule:
@@ -26,6 +28,7 @@ on:
 permissions:
   contents: read
 
+# One run at a time, never cancelled: the history on the site is read, extended and published by one run only.
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -78,6 +81,20 @@ jobs:
             npx playwright test "${projects[@]}" --workers=1 "${leave_out[@]}"
           fi
 
+      # Skipped with one line until the Xray settings are added as repository secrets (docs/xray.md).
+      - name: Upload the results to Xray, when it is set up
+        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS != 'missing' }}
+        env:
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          XRAY_PROJECT_KEY: ${{ secrets.XRAY_PROJECT_KEY }}
+          XRAY_TEST_PLAN_KEY: ${{ secrets.XRAY_TEST_PLAN_KEY }}
+          XRAY_TEST_EXECUTION_KEY: ${{ secrets.XRAY_TEST_EXECUTION_KEY }}
+          XRAY_IMPORT_CUCUMBER: ${{ secrets.XRAY_IMPORT_CUCUMBER }}
+          XRAY_BASE_URL: ${{ secrets.XRAY_BASE_URL }}
+          XRAY_REVISION: ${{ github.sha }}
+        run: npx jiti scripts/upload-to-xray.ts
+
       - name: Upload the report and results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -97,17 +114,107 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Prepare the report for GitHub Pages
-        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS != 'missing' }}
-        uses: actions/upload-pages-artifact@v5
+  mutation-testing:
+    name: Mutation testing
+    if: ${{ (inputs.update_snapshots || 'none') != 'missing' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
         with:
-          path: playwright-report/
+          persist-credentials: false
 
-  publish-report:
-    name: Publish the report to GitHub Pages
-    needs: sample-suite
-    # Publish failed runs too: a red report is the most useful one. Never publish a baseline run.
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Mutation testing (fails below the break threshold in stryker.config.json)
+        run: npm run test:mutation
+
+      - name: Upload the mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14
+
+  build-site:
+    name: Build the site
+    needs: [sample-suite, mutation-testing]
+    # Build failed runs too: a red report is the most useful one. Never for a baseline run.
     if: ${{ !cancelled() && (inputs.update_snapshots || 'none') != 'missing' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the report and results
+        uses: actions/download-artifact@v8
+        with:
+          name: nightly-report
+
+      # Missing when mutation testing could not start; the site is then built without it.
+      - name: Download the mutation report
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: mutation-report
+          path: reports/mutation/
+
+      - name: Read the published history
+        env:
+          SITE_ADDRESS: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          if curl --fail --silent --show-error --location "$SITE_ADDRESS/history/history.json" --output previous-history.json; then
+            echo "Read the published history."
+          else
+            rm -f previous-history.json
+            echo "No published history could be read; the run report says so and starts a new one."
+          fi
+
+      - name: Build the site
+        env:
+          RUN_TRIGGER: ${{ github.event_name == 'schedule' && 'nightly' || 'on demand' }}
+        run: >-
+          npx jiti scripts/build-site.ts --trigger "$RUN_TRIGGER" --commit "$GITHUB_SHA"
+          --previous-history previous-history.json --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+
+      # The publishing job installs nothing: it gets the site, the check script and the Node.js version here.
+      - name: Upload the site for the check before publishing
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-to-check
+          path: |
+            site/
+            scripts/check-site-for-secrets.ts
+            package.json
+            .nvmrc
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-site:
+    name: Check the site, then publish it to GitHub Pages
+    needs: build-site
+    if: ${{ !cancelled() && needs.build-site.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -117,8 +224,35 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Download the site and the check script
+        uses: actions/download-artifact@v8
+        with:
+          name: site-to-check
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Searches every file of the site, trace archives included, for the values of these secrets and
+      # the words in SITE_CHECK_TERMS. Any hit, or a missing SITE_CHECK_TERMS, stops the publishing
+      # (docs/decisions/0010). It prints where a hit is, never the value.
+      - name: Check the site for secrets and private words
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts site TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
       - name: Read the Pages settings
         uses: actions/configure-pages@v6
+
+      - name: Prepare the site for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
 
       - name: Deploy
         id: deployment
