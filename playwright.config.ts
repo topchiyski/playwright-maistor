@@ -52,7 +52,8 @@ export default defineConfig({
     testIdAttribute: 'data-test',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // No videos in CI: the published site must stay under GitHub Pages' 1 GB (docs/decisions/0007).
+    video: isContinuousIntegration ? 'off' : 'retain-on-failure',
   },
   projects: [
     {

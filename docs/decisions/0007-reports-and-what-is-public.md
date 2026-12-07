@@ -17,7 +17,7 @@ Every run writes:
 | JUnit XML | `test-results/junit.xml` | CI tools and dashboards |
 | Request guard summary | `test-results/request-guard-summary.json`, and one line at the end of the run | anyone checking that the push checks never touched the public site (0004) |
 
-On failure a test keeps a screenshot and a video; a retried test (CI only) keeps a trace.
+On failure a test keeps a screenshot, and on a developer machine a video too; a retried test (CI only) keeps a trace. CI records no videos since 7 December 2026: the run by hand that day uploaded 1.6 GB to GitHub Pages, over its 1 GB limit, with about 9 MB per video.
 
 The HTML report of the nightly run, and of a full manual run, is published to GitHub Pages. A baseline run (0006) is not published. The report's title says that visual checks run only in CI, on Linux.
 
