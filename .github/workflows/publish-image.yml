@@ -1,0 +1,148 @@
+name: Publish the container image
+
+# Publishes the container image to GitHub's container registry, on a version tag, or by hand on a version tag.
+# Tags: the version (0.3.0), the minor line (0.3) and the commit (sha-...), never only `latest`. The image is built, the
+# self-tests run in it, and its files, their names and its build history are checked for secrets before
+# anything is pushed. A new package starts private. See docs/decisions/0018-container-image.md.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-image
+  cancel-in-progress: false
+
+env:
+  IMAGE_TAG: playwright-maistor:to-publish
+  APPLICATION_FOLDER: /home/pwuser/playwright-maistor
+
+jobs:
+  publish-image:
+    name: Build, test, check, then publish the image
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    # The only job with write access to packages; nothing else is written.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc (for the checks outside the image)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check that the image matches the project's versions
+        run: node scripts/check-image-versions.ts
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Name the image's tags from the version tag
+        id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+          flavor: |
+            latest=false
+
+      # Started by hand, it must be started on a version tag too: from a branch it would get only the commit tag.
+      - name: Stop unless this run is for a version tag
+        env:
+          IMAGE_VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* || -z "$IMAGE_VERSION" ]]; then
+            echo "Publishing runs only for a version tag such as v0.3.0; this run is for $GITHUB_REF, so nothing is published."
+            exit 1
+          fi
+
+      # Built once. The image tested and checked below is the image published at the end.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE_TAG }}
+          labels: ${{ steps.metadata.outputs.labels }}
+
+      - name: Stop when the private word list is missing
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+        run: |
+          if [ -z "$SITE_CHECK_TERMS" ]; then
+            echo "The private word list (SITE_CHECK_TERMS) is not set, so the image is not checked in full and nothing is published."
+            exit 1
+          fi
+
+      - name: Run the self-tests and the guide samples in the image
+        run: |
+          mkdir -p image-results
+          chmod a+w image-results
+          docker run --rm --init --ipc=host --env CI=true \
+            --volume "$PWD/image-results:$APPLICATION_FOLDER/test-results" \
+            "$IMAGE_TAG" npm run test:local
+
+      # Two folders, as in image.yml (docs/decisions/0018): the repository's own files, every file name and
+      # the build history get the full check; node_modules and /usr/local get the secret values only.
+      - name: Collect the files the image adds, their names and the build history
+        run: |
+          container_id="$(docker create "$IMAGE_TAG")"
+          mkdir image-full-check image-third-party
+          docker cp "$container_id:$APPLICATION_FOLDER" image-full-check/repository-files
+          docker cp "$container_id:/usr/local" image-third-party/usr-local
+          docker rm "$container_id"
+          mv image-full-check/repository-files/node_modules image-third-party/node_modules
+          {
+            find image-full-check/repository-files -printf 'repository-files/%P\n'
+            find image-third-party -printf '%P\n'
+          } > image-file-names.txt
+          mv image-file-names.txt image-full-check/file-names.txt
+          docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE_TAG" > image-full-check/build-history.txt
+
+      - name: Check the image's own files, all file names and the build history for secrets and private words
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts image-full-check TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Check the image's third-party files for secret values
+        env:
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts --secret-values-only image-third-party TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Sign in to GitHub's container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The tested image itself, under each version tag: no second build.
+      - name: Publish the tested image under its version tags
+        env:
+          PUBLISH_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          for publish_tag in $PUBLISH_TAGS; do
+            docker tag "$IMAGE_TAG" "$publish_tag"
+            docker push "$publish_tag"
+          done
