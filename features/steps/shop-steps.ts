@@ -22,8 +22,8 @@ Then('every product shown has {string} in its name', async ({ homePage }, search
   }
 });
 
-When('they open the first product shown', async ({ homePage }) => {
-  const productName = (await homePage.productNames.first().textContent())?.trim() ?? '';
+When('they open the first product in stock', async ({ homePage }) => {
+  const productName = await homePage.firstInStockProductName();
   expect(productName).not.toBe('');
   await homePage.openProduct(productName);
 });

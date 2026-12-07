@@ -34,7 +34,8 @@ test.describe('shop user interface', { tag: '@ui' }, () => {
     cartPage,
   }) => {
     await homePage.open();
-    const productName = (await homePage.productNames.first().textContent())?.trim() ?? '';
+    const productName = await homePage.firstInStockProductName();
+    expect(productName).not.toBe('');
     await homePage.openProduct(productName);
 
     await productPage.addToCart(1);

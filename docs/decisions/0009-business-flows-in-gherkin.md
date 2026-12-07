@@ -13,7 +13,7 @@ Three flows are written as feature files in `features/` and run by [playwright-b
 | Feature | Scenario | Why it is a business flow |
 |---|---|---|
 | Finding a product | A guest searches for a product by name (an outline over two search words) | the first thing a shopper does; the outline shows one scenario run over a table of examples |
-| Shopping cart | A guest adds the first product on the home page to the cart | the step that turns a visit into a sale |
+| Shopping cart | A guest adds the first product in stock to the cart | the step that turns a visit into a sale |
 | Customer account | A registered customer signs in and sees the account page | the flow behind every returning customer |
 
 Everything else stays plain Playwright: the API checks, the end to end checks that compare the API with the page, the visual checks and the framework's own tests. They are read by engineers, and Gherkin would add nothing for them.

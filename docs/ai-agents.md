@@ -95,7 +95,7 @@ What it got wrong:
 
 The test now lives in [tests/sample/ui/product-page.spec.ts](../tests/sample/ui/product-page.spec.ts), beside the other user interface tests. What changed, and why:
 
-1. It reads the first card's name and price on the home page first, and opens the product by its name, the way the cart test does. The product page must then show that name and that price, so the test checks that it is the right page, not just a page.
+1. It reads the name and price of the first card in stock on the home page first, and opens the product by its name, the way the cart test does. The draft took the first card of all; an hour after the recording that product was out of stock, with add to cart turned off. The product page must then show that name and that price, so the test checks that it is the right page, not just a page.
 2. The price check compares with the card's price, without the dollar sign. That replaces the pattern, so the thousands comma no longer matters.
 3. The address check and the `page` fixture are gone: the heading with the clicked product's name already proves where the test is, and everything goes through the page objects.
 4. "Visible" and "not empty" on the name became one check for the exact name.

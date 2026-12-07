@@ -9,7 +9,8 @@ test.describe('product page', { tag: '@ui' }, () => {
     productPage,
   }) => {
     await homePage.open();
-    const firstCard = homePage.productCards.first();
+    // A product out of stock has add to cart turned off, and the shop's stock changes, so pick one in stock.
+    const firstCard = homePage.inStockProductCards.first();
     const productName = (await firstCard.getByTestId('product-name').textContent())?.trim() ?? '';
     const cardPrice = (await firstCard.getByTestId('product-price').textContent())?.trim() ?? '';
     expect(productName).not.toBe('');

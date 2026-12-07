@@ -8,6 +8,8 @@ export class HomePage {
   public readonly searchBox: Locator;
   public readonly searchButton: Locator;
   public readonly productCards: Locator;
+  /** Cards without the "Out of stock" label. The shop's stock is shared and changes, so never assume a product has it. */
+  public readonly inStockProductCards: Locator;
   public readonly productNames: Locator;
   readonly #page: Page;
 
@@ -17,7 +19,14 @@ export class HomePage {
     this.searchBox = page.getByTestId('search-query');
     this.searchButton = page.getByRole('button', { name: 'Search' });
     this.productCards = page.locator('a[data-test^="product-"]');
+    this.inStockProductCards = this.productCards.filter({ hasNot: page.getByText('Out of stock', { exact: true }) });
     this.productNames = page.getByTestId('product-name');
+  }
+
+  /** The name of the first product on the page that is in stock, trimmed. */
+  public async firstInStockProductName(): Promise<string> {
+    const productName = await this.inStockProductCards.first().getByTestId('product-name').textContent();
+    return productName?.trim() ?? '';
   }
 
   public async open(): Promise<void> {
