@@ -198,6 +198,10 @@ jobs:
           npx jiti scripts/build-site.ts --trigger "$RUN_TRIGGER" --commit "$GITHUB_SHA"
           --previous-history previous-history.json --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
 
+      # The upload leaves out hidden files such as .nvmrc, so the version travels as a plain file.
+      - name: Write the Node.js version for the publishing job
+        run: cp .nvmrc node-version.txt
+
       # The publishing job installs nothing: it gets the site, the check script and the Node.js version here.
       - name: Upload the site for the check before publishing
         uses: actions/upload-artifact@v7
@@ -207,7 +211,7 @@ jobs:
             site/
             scripts/check-site-for-secrets.ts
             package.json
-            .nvmrc
+            node-version.txt
           if-no-files-found: error
           retention-days: 1
 
@@ -229,10 +233,10 @@ jobs:
         with:
           name: site-to-check
 
-      - name: Set up Node.js from .nvmrc
+      - name: Set up Node.js from the version in .nvmrc
         uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: node-version.txt
 
       # Searches every file of the site, trace archives included, for the values of these secrets and
       # the words in SITE_CHECK_TERMS. Any hit, or a missing SITE_CHECK_TERMS, stops the publishing
