@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 The second wave: business flows, the run report, Xray, mutation testing, and the files for AI coding agents.
 
 ### Added
@@ -50,5 +52,6 @@ The first wave: the framework, its own tests, the sample suite, CI and the publi
 - Dependabot, issue templates and a pull request template.
 - Documentation: README, getting started, architecture, writing a test, contributing, roadmap, and decision records 0001 to 0007.
 
-[Unreleased]: https://github.com/topchiyski/playwright-maistor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/topchiyski/playwright-maistor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/topchiyski/playwright-maistor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/topchiyski/playwright-maistor/releases/tag/v0.1.0

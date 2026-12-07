@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next, roughly in order. Each line says why. Version 0.1.0 was the first wave; the second added the run report, business flows, Xray, mutation testing and the files for AI coding agents ([changelog](CHANGELOG.md)).
+What comes next, roughly in order. Each line says why. Version 0.1.0 was the first wave; 0.2.0, the second, added the run report, business flows, Xray, mutation testing and the files for AI coding agents ([changelog](CHANGELOG.md)).
 
 ## Next
 
