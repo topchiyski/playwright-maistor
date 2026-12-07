@@ -57,9 +57,16 @@ In both, the site showed its Cloudflare security check page ("Performing securit
 
 What we do: the two tests are tagged `@local-only`. The nightly workflow leaves them out with `--grep-invert @local-only`; `npm run test:sample` on a developer machine still runs them. Nothing about the browser changes, and the tests never solve, click or wait out a check (see 0004 and the rule above). Every other UI test, the API tests and the visual checks still run in CI. The roadmap has a line to bring the two back.
 
+The probe, 7 December 2026. With `brunhild.challenges.cloudflare.com` allowed by name too, two runs by hand included the `@local-only` tests (`include_local_only`), in Chromium, Firefox and WebKit, with the customer account business flow, also tagged `@local-only`:
+
+- The first (run 47735634930) proved nothing for the cart: the first product on the home page was out of stock, so the cart tests never reached the cart page. The tests now pick the first product in stock.
+- In the second (run 47745241288) every `@local-only` test failed on its first attempt and on its retry, 14 attempts in all, and every one of them was on the security check page: the account page after sign in, and the cart page after the badge had already counted the product.
+
+So the check does not let a stock browser through from a GitHub runner, and the tests stay `@local-only`. Every test without the tag passed in that run, in all three browsers.
+
 ## Consequences
 
-- Two of the sample suite's 16 tests run only on developer machines, so the nightly report does not cover sign in through the UI or the cart page.
+- Two of the sample suite's tests, and the customer account business flow, run only on developer machines, so the nightly report does not cover sign in through the UI or the cart page.
 - The site is shared and public. The full suite runs only at night and on demand, with one worker, never on push.
 - If Toolshop changes or goes down, the nightly run fails with a trace, and the push checks stay green. They never touch the site.
 - If automationexercise.com opens up to automated browsers again, the roadmap has a line to look at it again.
