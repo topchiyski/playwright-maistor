@@ -78,21 +78,28 @@ jobs:
             --volume "$PWD/image-results:$APPLICATION_FOLDER/test-results" \
             "$IMAGE_TAG" npm run test:self
 
-      # Everything the Dockerfile adds on top of Playwright's image: the application folder (the repository
-      # and its node_modules) and /usr/local (Node.js). Their names go into a file so names are searched too,
-      # and the build history so a build argument with a secret would be found.
+      # Everything the Dockerfile adds on top of Playwright's image, in two folders (docs/decisions/0018):
+      #   image-full-check   the repository's own files, the names of every added file, and the build history
+      #                      (which would show a secret passed in while building): secret values and private words
+      #   image-third-party  node_modules (from the npm registry, checked by the lock file) and /usr/local
+      #                      (Node.js from nodejs.org, checked by its SHA-256 sum): secret values only, because
+      #                      public package text contains common words from the private list
       - name: Collect the files the image adds, their names and the build history
         if: ${{ !cancelled() }}
         run: |
           container_id="$(docker create "$IMAGE_TAG")"
-          mkdir image-contents
-          docker cp "$container_id:$APPLICATION_FOLDER" image-contents/application
-          docker cp "$container_id:/usr/local" image-contents/usr-local
+          mkdir image-full-check image-third-party
+          docker cp "$container_id:$APPLICATION_FOLDER" image-full-check/repository-files
+          docker cp "$container_id:/usr/local" image-third-party/usr-local
           docker rm "$container_id"
-          find image-contents/application image-contents/usr-local -printf '%P\n' > image-file-names.txt
-          mv image-file-names.txt image-contents/file-names.txt
-          docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE_TAG" > image-contents/build-history.txt
-          echo "Collected $(wc -l < image-contents/file-names.txt) names."
+          mv image-full-check/repository-files/node_modules image-third-party/node_modules
+          {
+            find image-full-check/repository-files -printf 'repository-files/%P\n'
+            find image-third-party -printf '%P\n'
+          } > image-file-names.txt
+          mv image-file-names.txt image-full-check/file-names.txt
+          docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE_TAG" > image-full-check/build-history.txt
+          echo "Collected $(wc -l < image-full-check/file-names.txt) names."
 
       # Secrets are not given to pull requests from forks or to Dependabot; then nothing is checked or uploaded.
       - name: Find out whether the private word list for the secret check is available
@@ -100,7 +107,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: echo "available=${{ secrets.SITE_CHECK_TERMS != '' }}" >> "$GITHUB_OUTPUT"
 
-      - name: Check the image's files, names and build history for secrets and private words
+      - name: Check the image's own files, all file names and the build history for secrets and private words
         if: ${{ !cancelled() && steps.secret-check-words.outputs.available == 'true' }}
         env:
           SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
@@ -108,7 +115,16 @@ jobs:
           TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
           XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
           XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
-        run: node scripts/check-site-for-secrets.ts image-contents TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+        run: node scripts/check-site-for-secrets.ts image-full-check TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Check the image's third-party files for secret values
+        if: ${{ !cancelled() && steps.secret-check-words.outputs.available == 'true' }}
+        env:
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts --secret-values-only image-third-party TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
 
       - name: Check the results for secrets and private words before they are uploaded
         id: check-results
