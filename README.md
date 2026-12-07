@@ -5,6 +5,7 @@
 [![CI](https://github.com/topchiyski/playwright-maistor/actions/workflows/ci.yml/badge.svg)](https://github.com/topchiyski/playwright-maistor/actions/workflows/ci.yml)
 [![Nightly](https://github.com/topchiyski/playwright-maistor/actions/workflows/nightly.yml/badge.svg)](https://github.com/topchiyski/playwright-maistor/actions/workflows/nightly.yml)
 [![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Ftopchiyski.github.io%2Fplaywright-maistor%2Fmutation%2Fbadge.json)](https://topchiyski.github.io/playwright-maistor/mutation/)
+[![Guide samples](https://img.shields.io/endpoint?url=https%3A%2F%2Ftopchiyski.github.io%2Fplaywright-maistor%2Fguide%2Fbadge.json)](https://topchiyski.github.io/playwright-maistor/guide/)
 
 *Maistor* (майстор) is Bulgarian for a master craftsman: the person you call when the job has to be done right, and who shows you how it was done.
 
@@ -24,6 +25,7 @@ This is a test framework built with Playwright and TypeScript. It tests a public
 - **Strict code**: strict TypeScript, full names enforced by lint rules, no warnings allowed.
 - **CI on GitHub Actions**: fast checks on every push, the full suite every night, and the reports published to GitHub Pages after a check for secrets.
 - **Ready for AI coding agents**: Claude Code's project files, Playwright's test agents and browser servers, and a dev container for Codespaces.
+- **A migration guide from Selenium**: the same ideas in Selenium WebDriver (Java) and Playwright Test (TypeScript), side by side. Every Playwright sample in it is a test that runs on every push.
 - **Decision records** for every trade-off, in [docs/decisions](docs/decisions).
 
 ## Run it in minutes
@@ -84,6 +86,10 @@ Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topc
 - [The run report](https://topchiyski.github.io/playwright-maistor/custom/): the view across tests and across nights ([how it works](docs/decisions/0010-run-report-and-its-history.md)).
 - [The standard report](https://topchiyski.github.io/playwright-maistor/standard/): every test's steps, screenshots, videos and traces.
 - [The mutation report](https://topchiyski.github.io/playwright-maistor/mutation/): which planted faults the unit tests caught.
+
+## Moving from Selenium
+
+[From Selenium to Playwright](https://topchiyski.github.io/playwright-maistor/guide/) is a guide for teams with Selenium WebDriver tests in Java. It starts with whether to move at all, then a strategy and steps, then one page per concept: locating elements, waiting, assertions, setup and teardown, page objects, API calls, running in parallel and reports. Every Playwright sample comes from [tests/guide](tests/guide) and runs on every push; the Selenium samples are shown, not run, and each links Selenium's documentation. Build and read it on your machine with `npm run guide:dev`. Why it is built this way: [decision 0019](docs/decisions/0019-migration-guide.md).
 
 Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 7 days, after the same check for secrets.
 

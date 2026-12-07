@@ -15,6 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:self": "playwright test --project=self-test",
+    "test:guide": "playwright test --project=guide-samples",
+    "test:local": "playwright test --project=self-test --project=guide-samples",
+    "test:guide-site": "playwright test --project=guide-site",
+    "guide:build": "vitepress build guide",
+    "guide:dev": "vitepress dev guide",
     "test:sample": "playwright test --project=sample-chromium --workers=1 --grep-invert @visual",
     "test:visual": "playwright test --project=sample-chromium --workers=1 --grep @visual",
     "test:bdd": "bddgen && playwright test --project=business-flows-chromium --workers=1",
@@ -22,7 +27,7 @@
     "test:mutation": "stryker run",
     "report": "playwright show-report",
     "check:image-versions": "node scripts/check-image-versions.ts",
-    "check": "npm run lint && npm run typecheck && npm run check:image-versions && npm run test:unit && npm run test:self"
+    "check": "npm run lint && npm run typecheck && npm run check:image-versions && npm run test:unit && npm run test:local"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -35,10 +40,12 @@
     "eslint-plugin-unicorn": "80.0.0",
     "globals": "17.15.0",
     "jiti": "2.7.0",
+    "mermaid": "12.4.1",
     "playwright-bdd": "9.2.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.1",
+    "vitepress": "1.6.4",
     "vitest": "5.1.2"
   }
 }

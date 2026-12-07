@@ -1,0 +1,30 @@
+/* Accessibility fixes to the default theme, found by the guide's checks (tests/guide-site):
+   the language label on each code block was too faint (2.9 to 1 in light, 3.4 to 1 in dark), and the
+   search button's keyboard hint was text outside its accessible name. The shortcut still works. */
+.vp-doc [class*='language-'] > span.lang {
+  color: var(--vp-c-text-2);
+}
+
+/* More specific than the theme's own rule that shows the hint on wide screens. */
+button.DocSearch.DocSearch-Button .DocSearch-Button-Keys {
+  display: none;
+}
+
+/* The guide's diagrams: centered, never wider than the text column. */
+.mermaid-diagram {
+  margin: 16px 0;
+  text-align: center;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* The diagram's text, shown until the diagram is drawn (and when scripts are off). */
+.mermaid-diagram-text {
+  text-align: left;
+  white-space: pre-wrap;
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+}

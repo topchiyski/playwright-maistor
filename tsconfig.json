@@ -25,5 +25,6 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "features", "scripts", "self-test-site", "*.ts"]
+  "include": ["src", "tests", "features", "scripts", "self-test-site", "guide/.vitepress/**/*.ts", "guide/.vitepress/**/*.mts", "*.ts"],
+  "exclude": ["guide/.vitepress/cache", "guide/.vitepress/dist"]
 }

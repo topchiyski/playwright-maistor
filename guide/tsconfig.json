@@ -1,0 +1,10 @@
+// VitePress 1.6.4 builds with an older esbuild that does not know the root's es2025 target, so the guide's
+// browser code targets es2022. Type checking still runs from the root tsconfig.json.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "es2022"
+  },
+  "include": [".vitepress/**/*.ts", ".vitepress/**/*.mts"],
+  "exclude": [".vitepress/cache", ".vitepress/dist"]
+}

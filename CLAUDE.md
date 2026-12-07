@@ -23,11 +23,16 @@ npm run typecheck            # tsc, no emit
 npm run test:unit            # Vitest, the pure modules; never uses the network
 npm run test:mutation        # StrykerJS over the pure modules; fails below the break threshold
 npm run test:self            # the framework's self-tests against the local shop
+npm run test:guide           # the migration guide's samples (tests/guide) against the local shop
+npm run test:local           # both of the above, in one run
+npm run guide:build          # build the migration guide into site/guide
+npm run test:guide-site      # check the built guide: pages, accessibility light and dark, samples shown
+npm run guide:dev            # read the guide on your machine while you write it
 npm run test:sample          # the sample suite on Toolshop, Chromium, one worker, no visual checks
 npm run test:bdd             # the business flows in features/ (Gherkin), one worker
 npm run test:browsers        # the sample suite in Firefox and WebKit
 npm run check:image-versions # the container image names the project's Playwright and Node.js versions
-npm run check                # lint, types, the image version check, unit tests and self-tests: run before every commit
+npm run check                # lint, types, the image version check, unit tests, self-tests and guide samples: run before every commit
 ```
 
 Run one test: `npx playwright test --project=sample-chromium --workers=1 -g "<title>"`.
@@ -39,6 +44,7 @@ Self-tests by tag: `npx playwright test --project=self-test --grep @report` (or 
 - `src/report/`: the run report (statistics, history, rules, pages). `scripts/build-site.ts` builds the published site.
 - `src/xray/` and `scripts/upload-to-xray.ts`: the optional Xray upload (docs/xray.md).
 - `tests/unit/` (Vitest), `tests/self-test/` (local shop), `tests/sample/` (Toolshop), `features/` (Gherkin).
+- `guide/`: the migration guide (VitePress). Its Playwright samples live in `tests/guide/`, between `// #region` markers that the pages include; change a sample there, never in the page. `tests/guide-site/` checks the built guide.
 - `docs/decisions/`: one record per decision, with its reason. Read the record before changing what it decided.
 
 ## Rules, and why

@@ -139,11 +139,12 @@ test.describe('the landing page', { tag: '@report' }, () => {
     });
   }
 
-  test('links the standard report, the run report and the mutation report', async ({ page }) => {
+  test('links the standard report, the run report, the mutation report and the migration guide', async ({ page }) => {
     await openPage(page, landingPage);
 
     await expect(page.getByRole('link', { name: 'Open the standard report' })).toHaveAttribute('href', 'standard/');
     await expect(page.getByRole('link', { name: 'Open the run report' })).toHaveAttribute('href', 'custom/');
     await expect(page.getByRole('link', { name: 'Open the mutation report' })).toHaveAttribute('href', 'mutation/');
+    await expect(page.getByRole('link', { name: 'Open the migration guide' })).toHaveAttribute('href', 'guide/');
   });
 });

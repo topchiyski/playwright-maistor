@@ -16,6 +16,8 @@
     "src/report/insight-rules.ts",
     "src/report/mutation-score.ts",
     "src/report/site-size.ts",
+    "src/report/guide-badge.ts",
+    "src/guide/snippet-includes.ts",
     "src/xray/xray-settings.ts"
   ],
   "coverageAnalysis": "perTest",

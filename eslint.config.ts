@@ -10,7 +10,18 @@ const allowedShortNames = ['id', 'to', 'of', 'on', 'at', 'by', 'in', 'is', 'as',
 export default defineConfig(
   {
     // .features-gen/ holds the test files playwright-bdd generates from the feature files.
-    ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/', '.vitest/', '.features-gen/'],
+    ignores: [
+      'node_modules/',
+      'playwright-report/',
+      'test-results/',
+      'blob-report/',
+      '.vitest/',
+      '.features-gen/',
+      'site/',
+      'reports/',
+      'guide/.vitepress/cache/',
+      'guide/.vitepress/dist/',
+    ],
   },
   javascript.configs.recommended,
   typescriptEslint.configs.strictTypeChecked,
@@ -47,6 +58,8 @@ export default defineConfig(
         { selector: 'objectLiteralProperty', filter: { regex: '^(TOOLSHOP|XRAY|SITE_CHECK)_[A-Z_]+$', match: true }, format: null },
         // Gherkin's own step keywords, as playwright-bdd names them; only these three names.
         { selector: 'variable', filter: { regex: '^(Given|When|Then)$', match: true }, format: ['PascalCase'] },
+        // VitePress's own theme key for the page layout (guide/.vitepress/theme); only this name.
+        { selector: 'objectLiteralProperty', filter: { regex: '^Layout$', match: true }, format: ['PascalCase'] },
       ],
       // No escape hatches.
       '@typescript-eslint/no-explicit-any': 'error',

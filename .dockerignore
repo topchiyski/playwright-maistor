@@ -19,6 +19,8 @@
 **/reports
 **/.stryker-tmp
 **/previous-history.json
+guide/.vitepress/cache
+guide/.vitepress/dist
 
 # Personal Claude Code files
 .claude/settings.local.json

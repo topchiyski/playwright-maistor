@@ -3,7 +3,7 @@ import type { RunStatistics } from './run-statistics';
 
 /**
  * The front page of the published site: Playwright's standard report and the custom report side by
- * side, and the mutation report when the run produced one. Numbers carry `data-metric` names, like the
+ * side, the mutation report when the run produced one, and the migration guide (docs/decisions/0019). Numbers carry `data-metric` names, like the
  * custom report's, so the same check can compare them.
  */
 
@@ -73,6 +73,11 @@ ${input.themeStyles}
       <a class="open" href="custom/">Open the run report</a>
     </article>
     ${mutationCard}
+    <article class="card landing-card">
+      <h2>Migration guide</h2>
+      <p class="quiet">From Selenium WebDriver in Java to Playwright Test in TypeScript, side by side. Every Playwright sample in it runs on every push.</p>
+      <a class="open" href="guide/">Open the migration guide</a>
+    </article>
   </div>
 </main>
 </div>

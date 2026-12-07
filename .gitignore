@@ -13,6 +13,9 @@ site/
 reports/
 .stryker-tmp/
 previous-history.json
+# VitePress's working files for the guide (the guide itself is built into site/guide)
+guide/.vitepress/cache/
+guide/.vitepress/dist/
 
 # Personal Claude Code files: the shared ones (CLAUDE.md, .claude/settings.json, rules, skills,
 # agents, .mcp.json) are tracked; see docs/decisions/0015

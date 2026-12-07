@@ -25,6 +25,8 @@ const sampleProjectSettings = {
 };
 const sampleSiteAddress = configuration.siteAddress.toString();
 
+// The migration guide shows this list on its Reports page (guide/concepts/reports.md).
+// #region guide-reporters
 const reporters: ReporterDescription[] = [
   isContinuousIntegration ? ['github'] : ['list'],
   // The title is shown at the top of every report, the published one included.
@@ -37,6 +39,7 @@ const reporters: ReporterDescription[] = [
   cucumberReporter('junit', { outputFile: 'test-results/cucumber-junit.xml', suiteName: 'playwright-maistor business flows' }),
   ['./src/reporters/request-guard-reporter.ts'],
 ];
+// #endregion guide-reporters
 
 export default defineConfig({
   testDir: './tests',
@@ -62,6 +65,20 @@ export default defineConfig({
       name: 'self-test',
       testDir: './tests/self-test',
       fullyParallel: true,
+      use: { ...devices['Desktop Chrome'], baseURL: selfTestAddress },
+    },
+    // The migration guide's Playwright samples, against the same local shop (docs/decisions/0019).
+    {
+      name: 'guide-samples',
+      testDir: './tests/guide',
+      fullyParallel: true,
+      use: { ...devices['Desktop Chrome'], baseURL: selfTestAddress },
+    },
+    // The built guide itself: every page answers, and passes the accessibility checker in light and dark.
+    // Build it first with `npm run guide:build`; the local shop serves it from site/guide.
+    {
+      name: 'guide-site',
+      testDir: './tests/guide-site',
       use: { ...devices['Desktop Chrome'], baseURL: selfTestAddress },
     },
     {

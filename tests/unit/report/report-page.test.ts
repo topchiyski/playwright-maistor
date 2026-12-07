@@ -81,10 +81,11 @@ describe('the report page', () => {
 });
 
 describe('the landing page', () => {
-  test('links both reports and shows the mutation score when there is one', () => {
+  test('links both reports and the guide, and shows the mutation score when there is one', () => {
     const html = renderLandingPage({ statistics, mutationScorePercent: 81.5, repositoryAddress: 'https://github.com/example/repository', themeStyles: '' });
     expect(html).toContain('href="standard/"');
     expect(html).toContain('href="custom/"');
+    expect(html).toContain('<a class="open" href="guide/">Open the migration guide</a>');
     expect(html).toContain('<div class="score" data-metric="mutation.score">81.5%</div>');
   });
 
@@ -92,6 +93,7 @@ describe('the landing page', () => {
     const html = renderLandingPage({ statistics, mutationScorePercent: undefined, repositoryAddress: 'https://github.com/example/repository', themeStyles: '' });
     expect(html).toContain('This run made no mutation report.');
     expect(html).not.toContain('href="mutation/"');
+    expect(html).toContain('href="guide/"');
   });
 
   test('says where the traces are when the site build left them out, and only then', () => {

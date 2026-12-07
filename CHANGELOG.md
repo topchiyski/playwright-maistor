@@ -10,6 +10,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - A CI workflow that builds the image on every push to main, every pull request and every night, runs the self-tests in it, and checks the files the image adds, their names and its build history for secrets. The sample suite runs in the image by hand only.
 - A version check that fails the push checks when the image's Playwright or Node.js version differs from the project's.
 - A `--secret-values-only` switch for the secret check, used for the image's public third-party files (node_modules and Node.js), whose ordinary text contains common words from the private list. The image's own files, every file name and the build history still get the full check.
+- A migration guide, "From Selenium to Playwright", published under `guide/` on the project's site: whether to migrate, a strategy, steps, diagrams, and eight concepts side by side. Built with VitePress, with diagrams from Mermaid drawn by a small renderer of our own.
+- The guide's Playwright samples in `tests/guide/`, run against the local shop in `npm run check`, on every push, in the container image and every night, with a badge.
+- Checks of the built guide before it is published: every page answers, passes the accessibility checker in light and dark mode, and shows exactly the code that ran.
+- A link to the guide on the site's landing page.
+- A security policy (SECURITY.md): only the latest release on main is supported, and a vulnerability is reported privately through GitHub's private vulnerability reporting, never in a public issue.
 
 ### Changed
 
