@@ -53,11 +53,17 @@ An optional image, built from the `Dockerfile` at the root.
     does this, and fails if no secret value is set, because it would then check nothing.
 - This machine has no Docker. The image is built and proven in CI only.
 
-## Publishing (planned, not built yet)
+## Publishing
 
-Publishing to GitHub's container registry would be a separate workflow, run on a version tag or by hand, and
-the only one allowed to write packages. It would tag the version and its minor line (for example 0.3.0 and
-0.3), never only `latest`. It is added only after the maintainer agrees to publish.
+The maintainer agreed to publish, and `.github/workflows/publish-image.yml` was added on 2026-12-07. It is a
+separate workflow and the only one allowed to write packages. It runs for a version tag only: started by
+hand, it stops unless it was started on a version tag too.
+
+- It builds the image once, runs the self-tests and guide samples in it, and gives it the two-part check above.
+  It stops first if the private word list is not set, because the check would then be incomplete.
+- It then publishes that same image, not a second build, so the image people pull is the image that was
+  tested. Its tags are the version, its minor line and the commit (for example 0.3.0, 0.3 and sha-63f3c1b),
+  never only `latest`.
 
 A new package starts private. Once a package is public it can never be made private again. A public package
 can be deleted only while no version has more than 5,000 downloads, and a deleted package can be restored

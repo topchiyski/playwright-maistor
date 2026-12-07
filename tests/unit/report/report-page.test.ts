@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { evaluateInsightRules } from '../../../src/report/insight-rules';
 import { renderLandingPage } from '../../../src/report/landing-page';
 import { escapeHtml, formatDuration, formatPercent, formatUtcTime, renderReportPage, reportMetrics } from '../../../src/report/report-page';
-import { computeTrends } from '../../../src/report/run-history';
+import { computeTrends, type HistoryEntry } from '../../../src/report/run-history';
 import { readPlaywrightJsonReport } from '../../../src/report/run-results';
 import { computeRunStatistics } from '../../../src/report/run-statistics';
 import { madeUpReport } from '../support/report/made-up-report';
@@ -72,6 +72,40 @@ describe('the report page', () => {
   test('says when the history started again, and why a trend is missing', () => {
     expect(html).toContain('No earlier history was published');
     expect(html).toContain('A trend needs at least two nightly runs.');
+  });
+
+  test('says the nightly run count once, through its metric', () => {
+    const nightlyEntry = (day: number): HistoryEntry => ({
+      startTime: `2026-12-${String(day).padStart(2, '0')}T03:17:00.000Z`,
+      trigger: 'nightly',
+      commit: 'abc1234',
+      tests: 1,
+      passed: 1,
+      failed: 0,
+      flaky: 0,
+      skipped: 0,
+      runDurationMilliseconds: 60_000,
+    });
+    const trendsIntroduction = (nightlyRuns: number): string => {
+      const nightlyTrends = computeTrends({ formatVersion: 1, entries: [...Array.from({ length: nightlyRuns }).keys()].map((index) => nightlyEntry(index + 1)) });
+      const reportHtml = renderReportPage({
+        statistics,
+        trends: nightlyTrends,
+        findings: [],
+        historyNotice: '',
+        trigger: 'nightly',
+        commit: '0123456789abcdef',
+        repositoryAddress: 'https://github.com/example/repository',
+        themeStyles: '',
+      });
+      return (/<p class="quiet small">(Nightly runs only[^]*?)<\/p>/.exec(reportHtml)?.[1] ?? '').replaceAll(/<[^>]+>/g, '');
+    };
+    const handRunsSentence = ' Runs started by hand are kept in the history but left out of the trends.';
+    expect(trendsIntroduction(0)).toBe(`Nightly runs only, based on 0 runs so far.${handRunsSentence}`);
+    expect(trendsIntroduction(1)).toBe(`Nightly runs only, based on 1 run so far.${handRunsSentence}`);
+    expect(trendsIntroduction(6)).toBe(`Nightly runs only, based on 6 runs so far.${handRunsSentence}`);
+    expect(trendsIntroduction(7)).toBe(`Nightly runs only: 7 so far.${handRunsSentence}`);
+    expect(html).toContain('<strong>based on <span data-metric="trends.nightlyRuns">0</span> runs so far</strong>');
   });
 
   test('loads nothing from outside the page', () => {

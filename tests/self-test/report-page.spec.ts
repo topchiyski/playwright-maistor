@@ -117,7 +117,7 @@ test.describe('the custom report page', { tag: '@report' }, () => {
     `);
     await expect(page.getByRole('table', { name: 'By browser' })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Pass rate, 3 nightly runs/ })).toBeVisible();
-    await expect(page.getByText('(based on 3 runs so far)')).toBeVisible();
+    await expect(page.getByText('based on 3 runs so far', { exact: true })).toBeVisible();
   });
 
   test('every number on the page is tied to a metric name', async ({ page }) => {

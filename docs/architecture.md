@@ -3,7 +3,7 @@
 ## The layers
 
 ```
-tests                      what to check: tests/sample, tests/self-test, tests/unit
+tests                      what to check: tests/sample, tests/self-test, tests/guide, tests/unit
   |
 fixtures                   what each test gets: src/fixtures
   |
@@ -71,22 +71,40 @@ Feature files in Gherkin describe three flows in business words. `features/steps
 
 ### The local shop (`self-test-site`)
 
-A small shop with the same test ids and page structure as Toolshop, served by `server.mts` on `127.0.0.1:4173`. Playwright starts it for the self-tests (`webServer` in `playwright.config.ts`). The framework's page objects are tested against it, so a change to a page object is checked in seconds, offline.
+A small shop with the same test ids and page structure as Toolshop, served by `server.mts` on `127.0.0.1:4173`. Playwright starts it for the self-tests (`webServer` in `playwright.config.ts`). The framework's page objects are tested against it, so a change to a page object is checked in seconds, offline. It also serves the built migration guide at its GitHub Pages address, so the guide's pages are checked as readers will see them.
+
+### The migration guide (`guide`, `tests/guide`, `tests/guide-site`)
+
+- `guide/` holds the pages of "From Selenium to Playwright", built with VitePress into `site/guide` (`npm run guide:build`).
+- Every Playwright sample on a page is included from a test in `tests/guide/`, between `// #region` markers. Those tests run against the local shop, so a sample in the guide is code that ran, never code that was only typed.
+- Diagrams are written in Mermaid inside the pages. A small renderer of our own (`guide/.vitepress/mermaid-fence.ts` and `theme/mermaid-diagrams.ts`) draws them in the browser, and draws them again when the reader switches to dark mode.
+- `tests/guide-site/` checks the built guide: every page answers with one main heading, passes the accessibility checker in light and dark mode, and shows exactly the sample lines that ran (`src/guide/snippet-includes.ts`).
+- `src/report/guide-badge.ts` and `scripts/write-guide-badge.ts` write the guide samples badge ([0019](decisions/0019-migration-guide.md)).
+
+### The container image (`Dockerfile`)
+
+- An optional route: the framework with its browsers, on Playwright's own image for the same Playwright version, pinned by digest. Node.js is pinned to the exact release in `.nvmrc` and checked against the sums nodejs.org publishes.
+- The tests run as the image's non-root user. The default command runs the sample suite; an npm script at the end of the command runs that instead.
+- `scripts/check-image-versions.ts` fails the push checks when the image and the project name different Playwright or Node.js versions ([0018](decisions/0018-container-image.md)).
 
 ## Projects
 
-`playwright.config.ts` has five projects:
+`playwright.config.ts` has seven projects:
 
 | Project | Tests | Site | Workers | Budget per test |
 |---|---|---|---|---|
 | `self-test` | `tests/self-test` | the local shop | Playwright's default, in parallel | 30 seconds |
+| `guide-samples` | `tests/guide` | the local shop | Playwright's default, in parallel | 30 seconds |
+| `guide-site` | `tests/guide-site`, after `npm run guide:build` | the built guide, served by the local shop | Playwright's default | 30 seconds |
 | `sample-chromium` | `tests/sample` | Toolshop | one (`npm run test:sample` and the nightly run say so) | 120 seconds ([0002](decisions/0002-sample-site.md)) |
 | `sample-firefox`, `sample-webkit` | `tests/sample`, without the visual checks | Toolshop | one | 120 seconds |
 | `business-flows-chromium` | `features/`, through `.features-gen/` | Toolshop | one | 120 seconds |
 
 ## CI
 
-- `.github/workflows/ci.yml`, on every push and pull request: lint, types, unit tests, mutation testing, self-tests. Never the public site.
-- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite in three browsers and the business flows, with one worker, visual checks included and `@local-only` tests left out ([0002](decisions/0002-sample-site.md)); the Xray upload when it is set up; mutation testing. Then it builds the site, with the history read from the live site, checks it for secrets, and publishes it to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
+- `.github/workflows/ci.yml`, on every push and pull request: lint, types, the image version check, unit tests, mutation testing, self-tests, the guide samples, and the checks of the built guide. Never the public site.
+- `.github/workflows/nightly.yml`, at 03:17 UTC and by hand: the sample suite in three browsers and the business flows, with one worker, visual checks included and `@local-only` tests left out ([0002](decisions/0002-sample-site.md)); the Xray upload when it is set up; mutation testing. Then it builds the site, with the history read from the live site, builds the guide into it, runs the guide samples and checks the guide's pages, writes the guide samples badge, checks the whole site for secrets, and publishes it to GitHub Pages. A manual run with `update_snapshots: missing` makes visual baselines instead ([0006](decisions/0006-visual-checks.md)).
 - `.github/workflows/dev-container.yml`, when the container or the dependencies change: builds the dev container and runs the unit tests in it ([0016](decisions/0016-dev-container.md)).
-- Every workflow can only read the repository. Only the Pages publishing job may write, and only to Pages; it installs nothing.
+- `.github/workflows/image.yml`, on every push to main, every pull request and every night: builds the container image, runs the self-tests and guide samples in it, and checks the files it adds, their names and its build history for secrets. By hand, it can also run the sample suite inside the image, never beside the nightly run ([0018](decisions/0018-container-image.md)).
+- `.github/workflows/publish-image.yml`, on a version tag only: builds the image once, tests and checks it as above, and publishes that same image to GitHub's container registry, tagged with the version, its minor line and the commit. A new package starts private.
+- Every workflow can only read the repository. Only two jobs may write: the Pages publishing job, only to Pages, and the image publishing job, only to packages.

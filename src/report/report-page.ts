@@ -190,12 +190,17 @@ function sparkline(points: readonly TrendPoint[], valueOf: (point: TrendPoint) =
 }
 
 function renderTrends(trends: Trends, metrics: Readonly<Record<string, string>>): string {
-  const caution = trends.caution === undefined ? '' : ` <strong>(${escapeHtml(trends.caution)})</strong>`;
-  const intro = `<p class="quiet small">Nightly runs only: ${renderMetric(metrics, 'trends.nightlyRuns')} so far${caution}. Runs started by hand are kept in the history but left out of the trends.</p>`;
+  // The run count is said once, through its metric; below seven runs it is stressed as a caution.
+  const nightlyRunCountHtml = renderMetric(metrics, 'trends.nightlyRuns');
+  const runCountSentence =
+    trends.caution === undefined
+      ? `Nightly runs only: ${nightlyRunCountHtml} so far.`
+      : `Nightly runs only, <strong>based on ${nightlyRunCountHtml} ${trends.nightlyRuns === 1 ? 'run' : 'runs'} so far</strong>.`;
+  const introductionParagraph = `<p class="quiet small">${runCountSentence} Runs started by hand are kept in the history but left out of the trends.</p>`;
   if (!trends.canDraw) {
     return `<section aria-labelledby="trends-title">
   <h2 id="trends-title">Trends across nightly runs</h2>
-  ${intro}
+  ${introductionParagraph}
   <div class="card"><p>A trend needs at least two nightly runs. It appears here after the next one.</p></div>
 </section>`;
   }
@@ -210,7 +215,7 @@ function renderTrends(trends: Trends, metrics: Readonly<Record<string, string>>)
   const latestPoint = trends.points.at(-1);
   return `<section aria-labelledby="trends-title">
   <h2 id="trends-title">Trends across nightly runs</h2>
-  ${intro}
+  ${introductionParagraph}
   <div class="trends">
     ${chart('Pass rate', (point) => point.passRatePercent, formatPercent(latestPoint?.passRatePercent))}
     ${chart('Run time', (point) => point.runDurationMilliseconds, formatDuration(latestPoint?.runDurationMilliseconds))}

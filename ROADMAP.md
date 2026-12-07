@@ -1,15 +1,20 @@
 # Roadmap
 
-What comes next, roughly in order. Each line says why. Version 0.1.0 was the first wave; 0.2.0, the second, added the run report, business flows, Xray, mutation testing and the files for AI coding agents ([changelog](CHANGELOG.md)).
+What comes next, roughly in order. Each line says why. Version 0.1.0 was the first wave; 0.2.0, the second, added the run report, business flows, Xray, mutation testing and the files for AI coding agents; 0.3.0, the third, added an optional container image, a tested migration guide from Selenium and a higher mutation score ([changelog](CHANGELOG.md)).
 
-## Next
+## Next: the fourth wave
 
-- **A higher mutation score.** The run report's rules (`src/report/insight-rules.ts`) score lowest. More tests there, then the break threshold rises, always to a multiple of five ([0013](docs/decisions/0013-mutation-testing.md)).
-- **A Docker image** with the framework and its browsers, for teams that run tests in their own containers.
-- **Jenkins and GitLab pipelines**, each run green, next to GitHub Actions, for teams that do not use GitHub.
-- **A migration guide** for teams moving an existing suite to this framework's fixtures and page objects.
+- **A GitLab pipeline**, run green, next to GitHub Actions, for teams that keep their code on GitLab.
+- **A declarative Jenkinsfile**, run green, for teams whose builds run on Jenkins.
+- **A bug-proof migration.** A small sample Selenium suite, moved to Playwright the way the guide describes, then both suites compared by mutation testing and the run report. The moved suite must catch at least every bug the old one caught, so a migration is shown to lose nothing, not just said to.
+
+## Later
+
+- **Cypress beside Selenium in the guide**, for teams that come from Cypress instead.
 
 ## Keep in mind
+
+- **The published container image is private until the maintainer makes it public.** The publishing workflow runs on a version tag and starts the package private. Making it public is a setting changed by hand, and it cannot be undone ([0018](docs/decisions/0018-container-image.md)). Until then, the README builds the image from the repository.
 
 - **The nightly run needs activity.** GitHub turns off scheduled workflows in a public repository after 60 days with no activity ([0008](docs/decisions/0008-wave-2-versions-and-sources.md)). Any commit resets the count. If it was turned off, turn it on again in the repository's Actions tab, under the Nightly workflow.
 

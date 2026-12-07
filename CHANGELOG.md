@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
+The third wave: an optional container image, a tested migration guide from Selenium, and a higher mutation score.
+
 ### Added
 
 - An optional container image on Playwright's own image for the same Playwright version (Ubuntu 26.04 LTS), with Node.js 26.14.0 checked against nodejs.org's published sums. It runs as a non-root user. One command runs the sample suite; adding an npm script at the end runs that instead.
@@ -15,10 +19,17 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Checks of the built guide before it is published: every page answers, passes the accessibility checker in light and dark mode, and shows exactly the code that ran.
 - A link to the guide on the site's landing page.
 - A security policy (SECURITY.md): only the latest release on main is supported, and a vulnerability is reported privately through GitHub's private vulnerability reporting, never in a public issue.
+- A workflow that publishes the container image to GitHub's container registry on a version tag. It builds the image once, runs the self-tests and guide samples in it and checks it, then publishes that same image under the version, its minor line and the commit. A new package starts private.
+- Tests for each rule of the run report on its own: its exact sentence, the numbers it shows, and its silence just past each limit.
 
 ### Changed
 
 - Every upload of a run's results is now checked for secrets and private words in the same job first, and kept 7 days instead of 14.
+- The mutation testing break threshold rose from 75 to 80 percent ([0013](docs/decisions/0013-mutation-testing.md)).
+
+### Fixed
+
+- The run report's trend line said the nightly run count twice ("0 so far (based on 0 runs so far)"), the second time without its metric name. It now says it once, through the metric.
 
 ## [0.2.0] - 2026-12-07
 
@@ -68,6 +79,7 @@ The first wave: the framework, its own tests, the sample suite, CI and the publi
 - Dependabot, issue templates and a pull request template.
 - Documentation: README, getting started, architecture, writing a test, contributing, roadmap, and decision records 0001 to 0007.
 
-[Unreleased]: https://github.com/topchiyski/playwright-maistor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/topchiyski/playwright-maistor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/topchiyski/playwright-maistor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/topchiyski/playwright-maistor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/topchiyski/playwright-maistor/releases/tag/v0.1.0

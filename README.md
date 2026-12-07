@@ -103,7 +103,7 @@ Visual checks run only in CI, on Linux. A local run leaves them out.
 - [Sending results to Xray](docs/xray.md).
 - [Working with AI agents](docs/ai-agents.md): Claude Code, the test agents and the browser servers.
 - [Decision records](docs/decisions): why each choice was made.
-- [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md).
+- [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md), [Security policy](SECURITY.md).
 
 ## Author
 
