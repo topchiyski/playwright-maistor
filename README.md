@@ -52,6 +52,31 @@ npx playwright show-report
 
 It runs without any settings. To also delete the test accounts it creates, copy `.env.example` to `.env` and fill in the demo admin from the [Toolshop README](https://github.com/testsmith-io/practice-software-testing). See [getting started](docs/getting-started.md).
 
+### Or run it in a container
+
+No Node.js and no browsers to install: you need only [Docker](https://docs.docker.com/get-started/get-docker/). The image is built on Playwright's own image for the same Playwright version, with the browsers inside. The npm route above stays the one for everyday work.
+
+Build the image once:
+
+```sh
+docker build --tag playwright-maistor .
+```
+
+Run the sample suite. Every result lands in `results/`: the HTML report in `results/html-report`, JUnit XML, the run's JSON results, the business flows' Cucumber files and failure traces.
+
+```sh
+mkdir -p results
+docker run --rm --init --ipc=host --volume "$PWD/results:/home/pwuser/playwright-maistor/test-results" playwright-maistor
+```
+
+Run any other npm script by adding it at the end, for example the self-tests:
+
+```sh
+docker run --rm --init --ipc=host --volume "$PWD/results:/home/pwuser/playwright-maistor/test-results" playwright-maistor npm run test:self
+```
+
+On Linux, make the folder writable for the image's user first: `chmod a+w results`. To delete the test accounts, add `--env-file .env`. Why it is built this way: [decision 0018](docs/decisions/0018-container-image.md).
+
 ## Reports
 
 Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topchiyski.github.io/playwright-maistor/):
@@ -60,7 +85,7 @@ Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topc
 - [The standard report](https://topchiyski.github.io/playwright-maistor/standard/): every test's steps, screenshots, videos and traces.
 - [The mutation report](https://topchiyski.github.io/playwright-maistor/mutation/): which planted faults the unit tests caught.
 
-Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 14 days.
+Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 7 days, after the same check for secrets.
 
 Visual checks run only in CI, on Linux. A local run leaves them out.
 

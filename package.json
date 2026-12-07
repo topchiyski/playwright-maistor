@@ -21,7 +21,8 @@
     "test:browsers": "playwright test --project=sample-firefox --project=sample-webkit --workers=1",
     "test:mutation": "stryker run",
     "report": "playwright show-report",
-    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:self"
+    "check:image-versions": "node scripts/check-image-versions.ts",
+    "check": "npm run lint && npm run typecheck && npm run check:image-versions && npm run test:unit && npm run test:self"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

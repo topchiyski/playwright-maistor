@@ -1,0 +1,30 @@
+# Mirrors .gitignore, so the image holds what the repository holds and nothing a machine made.
+# Also leaves out .git: the image needs the files, not their history. See docs/decisions/0018.
+
+# Version history
+.git
+
+# Dependencies (installed inside the image by npm ci)
+**/node_modules
+
+# Test output
+**/playwright-report
+**/test-results
+**/blob-report
+**/.vitest
+**/.features-gen
+
+# The built site, the mutation reports and their working folder
+**/site
+**/reports
+**/.stryker-tmp
+**/previous-history.json
+
+# Personal Claude Code files
+.claude/settings.local.json
+CLAUDE.local.md
+**/.playwright-mcp
+
+# Secrets: only the example file goes in
+**/.env*
+!.env.example

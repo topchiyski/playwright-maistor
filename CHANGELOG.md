@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- An optional container image on Playwright's own image for the same Playwright version (Ubuntu 26.04 LTS), with Node.js 26.14.0 checked against nodejs.org's published sums. It runs as a non-root user. One command runs the sample suite; adding an npm script at the end runs that instead.
+- A CI workflow that builds the image on every push to main, every pull request and every night, runs the self-tests in it, and checks the files the image adds, their names and its build history for secrets. The sample suite runs in the image by hand only.
+- A version check that fails the push checks when the image's Playwright or Node.js version differs from the project's.
+
+### Changed
+
+- Every upload of a run's results is now checked for secrets and private words in the same job first, and kept 7 days instead of 14.
+
 ## [0.2.0] - 2026-12-07
 
 The second wave: business flows, the run report, Xray, mutation testing, and the files for AI coding agents.

@@ -26,7 +26,8 @@ npm run test:self            # the framework's self-tests against the local shop
 npm run test:sample          # the sample suite on Toolshop, Chromium, one worker, no visual checks
 npm run test:bdd             # the business flows in features/ (Gherkin), one worker
 npm run test:browsers        # the sample suite in Firefox and WebKit
-npm run check                # lint, types, unit tests and self-tests: run before every commit
+npm run check:image-versions # the container image names the project's Playwright and Node.js versions
+npm run check                # lint, types, the image version check, unit tests and self-tests: run before every commit
 ```
 
 Run one test: `npx playwright test --project=sample-chromium --workers=1 -g "<title>"`.

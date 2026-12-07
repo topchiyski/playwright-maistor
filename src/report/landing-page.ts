@@ -22,7 +22,7 @@ export function renderLandingPage(input: LandingPageInput): string {
   const passRate = formatPercent(statistics.totals.passRatePercent);
   const tracesNotice =
     input.tracesLeftOut === true
-      ? `<p class="card notice small" role="note">This run's traces were too big to publish, so the report's trace links open nothing. The traces are in the run's download on <a href="${escapeHtml(repositoryAddress)}/actions/workflows/nightly.yml">GitHub Actions</a>, kept for 14 days.</p>`
+      ? `<p class="card notice small" role="note">This run's traces were too big to publish, so the report's trace links open nothing. The traces are in the run's download on <a href="${escapeHtml(repositoryAddress)}/actions/workflows/nightly.yml">GitHub Actions</a>, kept for 7 days.</p>`
       : '';
   const mutationCard =
     mutationScorePercent === undefined
