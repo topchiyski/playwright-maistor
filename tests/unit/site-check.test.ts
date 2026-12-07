@@ -2,7 +2,7 @@ import { deflateRawSync } from 'node:zlib';
 
 import { describe, expect, test } from 'vitest';
 
-import { checkSiteFiles, readZipEntries, termPattern, type SiteFile } from '../../scripts/check-site-for-secrets';
+import { checkSiteFiles, readCheckRequest, readZipEntries, termPattern, type SiteFile } from '../../scripts/check-site-for-secrets';
 
 // Every value here is made up for this test. None is a real secret.
 const madeUpSecret = 'made-up-secret-7Qx2';
@@ -96,5 +96,58 @@ describe('the site check', () => {
 
   test('a word that ends in a backslash still matches before more text', () => {
     expect(termPattern('FOLDER\\').test(String.raw`C:\FOLDER\inner`)).toBe(true);
+  });
+});
+
+describe('what the site check is asked to do', () => {
+  const madeUpEnvironment = { TOOLSHOP_ADMIN_PASSWORD: madeUpSecret, XRAY_CLIENT_SECRET: '', SITE_CHECK_TERMS: 'example team\n\n  /\\bABC-\\d+\\b/  \n' };
+
+  test('a full check reads the folder, the set secret values and every word line', () => {
+    expect(readCheckRequest(['site', 'TOOLSHOP_ADMIN_PASSWORD', 'XRAY_CLIENT_SECRET'], madeUpEnvironment)).toEqual({
+      kind: 'ready',
+      folder: 'site',
+      secretValues: [madeUpSecret],
+      terms: ['example team', String.raw`/\bABC-\d+\b/`],
+      secretValuesOnly: false,
+    });
+  });
+
+  test('a full check refuses without the word list', () => {
+    expect(readCheckRequest(['site', 'TOOLSHOP_ADMIN_PASSWORD'], { TOOLSHOP_ADMIN_PASSWORD: madeUpSecret })).toEqual({
+      kind: 'refused',
+      message: 'SITE_CHECK_TERMS is not set, so the site cannot be checked. It is not published.',
+      exitCode: 1,
+    });
+  });
+
+  test('secret values only leaves the words out, needs no word list, and the flag may come anywhere', () => {
+    expect(readCheckRequest(['third-party', '--secret-values-only', 'TOOLSHOP_ADMIN_PASSWORD'], { TOOLSHOP_ADMIN_PASSWORD: madeUpSecret })).toEqual({
+      kind: 'ready',
+      folder: 'third-party',
+      secretValues: [madeUpSecret],
+      terms: [],
+      secretValuesOnly: true,
+    });
+  });
+
+  test('secret values only refuses when no secret value is set, because it would check nothing', () => {
+    expect(readCheckRequest(['--secret-values-only', 'third-party', 'XRAY_CLIENT_SECRET'], madeUpEnvironment)).toEqual({
+      kind: 'refused',
+      message: 'No secret value is set, so a check for secret values only would check nothing.',
+      exitCode: 1,
+    });
+  });
+
+  test('secret values only still finds a planted secret, and passes listed words', () => {
+    const files = [textFile('node_modules/some-package/README.md', `Teams use this. ${madeUpSecret}`)];
+    const request = readCheckRequest(['--secret-values-only', 'third-party', 'TOOLSHOP_ADMIN_PASSWORD'], madeUpEnvironment);
+    expect(request.kind).toBe('ready');
+    if (request.kind === 'ready') {
+      expect(checkSiteFiles(files, request.secretValues, request.terms).hits).toEqual(['secret value 1 in node_modules/some-package/README.md']);
+    }
+  });
+
+  test('without a folder it prints how to run it', () => {
+    expect(readCheckRequest([], madeUpEnvironment)).toMatchObject({ kind: 'refused', exitCode: 2 });
   });
 });

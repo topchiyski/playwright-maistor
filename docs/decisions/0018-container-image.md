@@ -39,10 +39,18 @@ An optional image, built from the `Dockerfile` at the root.
   pull request and every night. It never touches the public site on its own.
 - The sample suite runs in the image only by hand. It waits in the same queue as the nightly run (GitHub's
   concurrency group), so the two never use the shared public site at the same time.
-- Before any upload, the results are checked for secrets and private words, as the site is. The image's own
-  files are checked too: everything the Dockerfile adds (the application folder with its node_modules, and
-  `/usr/local` with Node.js), the names of those files, and the build history (`docker history --no-trunc`),
-  which would show any secret passed in while building.
+- Before any upload, the results are checked for secrets and private words, as the site is.
+- Everything the Dockerfile adds is checked too, in two parts:
+  - **Full check** (secret values and private words): the repository's own files in the image, the names of
+    every file the image adds, and the build history (`docker history --no-trunc`), which would show any
+    secret passed in while building.
+  - **Secret values only**: `node_modules` and `/usr/local`. These files are public third-party code, copied
+    unchanged from the npm registry (npm ci checks each package against the lock file's checksums) and from
+    nodejs.org (checked against its SHA-256 sum). Nothing from a developer's machine can be in them. They are
+    still searched for every secret value, never skipped. They are not searched for the private words,
+    because ordinary package text contains common words from that list: the first image run found 9 such
+    words in package READMEs and code, and no secret value. The check script's `--secret-values-only` switch
+    does this, and fails if no secret value is set, because it would then check nothing.
 - This machine has no Docker. The image is built and proven in CI only.
 
 ## Publishing (planned, not built yet)

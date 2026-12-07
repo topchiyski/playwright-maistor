@@ -6,10 +6,14 @@
  * GitHub hides secrets in logs, not in files a workflow publishes; error text in a report could carry
  * one. See docs/decisions/0010.
  *
- * Run: node scripts/check-site-for-secrets.ts <site folder> <names of secret variables...>
+ * Run: node scripts/check-site-for-secrets.ts [--secret-values-only] <site folder> <names of secret variables...>
  *   The values come from those environment variables; empty ones are left out.
  *   SITE_CHECK_TERMS holds the words, one per line, matched case-insensitively as whole words or
  *   phrases; a line written /like this/ is a regular expression. Without it the check fails.
+ *   --secret-values-only searches for the secret values and not the words. It is for public
+ *   third-party files copied unchanged from a registry (an image's node_modules), whose ordinary text
+ *   contains common words from the list; see docs/decisions/0018. With no secret value set it fails,
+ *   because it would check nothing.
  * It prints where a hit is and the number of the value or word, never the value or the word.
  *
  * Built only on Node.js itself, so the publishing job runs it without installing anything.
@@ -178,23 +182,59 @@ function readFolder(folder: string, rootFolder = folder): SiteFile[] {
   });
 }
 
-function main(): number {
-  const [folder, ...secretNames] = process.argv.slice(2);
+export type CheckRequest =
+  | {
+      readonly kind: 'ready';
+      readonly folder: string;
+      readonly secretValues: readonly string[];
+      readonly terms: readonly string[];
+      readonly secretValuesOnly: boolean;
+    }
+  | { readonly kind: 'refused'; readonly message: string; readonly exitCode: number };
+
+const secretValuesOnlyFlag = '--secret-values-only';
+
+/** Reads the command line and the environment into what to check, or a plain reason to refuse. Pure. */
+export function readCheckRequest(argumentList: readonly string[], environment: Readonly<Record<string, string | undefined>>): CheckRequest {
+  const secretValuesOnly = argumentList.includes(secretValuesOnlyFlag);
+  const [folder, ...secretNames] = argumentList.filter((argument) => argument !== secretValuesOnlyFlag);
   if (folder === undefined) {
-    console.error('Usage: node scripts/check-site-for-secrets.ts <site folder> <names of secret variables...>');
-    return 2;
+    return {
+      kind: 'refused',
+      message: `Usage: node scripts/check-site-for-secrets.ts [${secretValuesOnlyFlag}] <site folder> <names of secret variables...>`,
+      exitCode: 2,
+    };
   }
-  const termsText = process.env['SITE_CHECK_TERMS'];
+  const secretValues = secretNames.map((name) => environment[name] ?? '').filter((value) => value !== '');
+  if (secretValuesOnly) {
+    if (secretValues.length === 0) {
+      return { kind: 'refused', message: 'No secret value is set, so a check for secret values only would check nothing.', exitCode: 1 };
+    }
+    return { kind: 'ready', folder, secretValues, terms: [], secretValuesOnly };
+  }
+  const termsText = environment['SITE_CHECK_TERMS'];
   if (termsText === undefined || termsText.trim() === '') {
-    console.error('SITE_CHECK_TERMS is not set, so the site cannot be checked. It is not published.');
-    return 1;
+    return { kind: 'refused', message: 'SITE_CHECK_TERMS is not set, so the site cannot be checked. It is not published.', exitCode: 1 };
   }
-  const terms = termsText.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
-  const secretValues = secretNames.map((name) => process.env[name] ?? '').filter((value) => value !== '');
+  const terms = termsText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  return { kind: 'ready', folder, secretValues, terms, secretValuesOnly };
+}
+
+function main(): number {
+  const request = readCheckRequest(process.argv.slice(2), process.env);
+  if (request.kind === 'refused') {
+    console.error(request.message);
+    return request.exitCode;
+  }
+  const { folder, secretValues, terms } = request;
   const siteCheck = checkSiteFiles(readFolder(folder), secretValues, terms);
   console.log(
     `Checked ${String(siteCheck.textFilesChecked)} text files and ${String(siteCheck.archiveEntriesChecked)} archive entries ` +
-      `for ${String(secretValues.length)} secret values and ${String(terms.length)} words; ${String(siteCheck.binaryFilesSkipped)} binary files skipped.`,
+      `for ${String(secretValues.length)} secret values and ${String(terms.length)} words` +
+      `${request.secretValuesOnly ? ' (secret values only)' : ''}; ${String(siteCheck.binaryFilesSkipped)} binary files skipped.`,
   );
   for (const hit of siteCheck.hits) {
     console.error(`Found: ${hit}`);
