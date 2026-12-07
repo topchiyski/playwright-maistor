@@ -41,6 +41,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # The container image must name the same Playwright and Node.js versions as the project (docs/decisions/0018).
+      - name: Check that the container image matches the project's versions
+        run: npm run check:image-versions
+
       - name: Unit tests (no network)
         run: npm run test:unit
 
@@ -54,12 +58,31 @@ jobs:
       - name: Framework self-tests (local shop only)
         run: npm run test:self
 
-      - name: Upload the self-test report
+      # Every upload of a run's results is checked first, like the published site (docs/decisions/0007).
+      # Secrets are not given to pull requests from forks or to Dependabot; then nothing is checked or uploaded.
+      - name: Find out whether the private word list for the secret check is available
+        id: secret-check-words
         if: ${{ !cancelled() }}
+        run: echo "available=${{ secrets.SITE_CHECK_TERMS != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the results for secrets and private words before they are uploaded
+        id: check-results
+        if: ${{ !cancelled() && steps.secret-check-words.outputs.available == 'true' }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: |
+          mkdir -p results-to-upload
+          cp -r playwright-report test-results results-to-upload/ 2>/dev/null || true
+          node scripts/check-site-for-secrets.ts results-to-upload TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Upload the self-test report
+        if: ${{ !cancelled() && steps.check-results.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: self-test-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 14
+          path: results-to-upload/
+          retention-days: 7

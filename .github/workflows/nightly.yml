@@ -95,24 +95,44 @@ jobs:
           XRAY_REVISION: ${{ github.sha }}
         run: npx jiti scripts/upload-to-xray.ts
 
-      - name: Upload the report and results
+      # Every upload of a run's results is checked first, like the published site (docs/decisions/0007).
+      - name: Check the report and results for secrets and private words before they are uploaded
+        id: check-results
         if: ${{ !cancelled() }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: |
+          mkdir -p results-to-upload
+          cp -r playwright-report test-results results-to-upload/ 2>/dev/null || true
+          node scripts/check-site-for-secrets.ts results-to-upload TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Upload the report and results
+        if: ${{ !cancelled() && steps.check-results.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: nightly-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 14
+          path: results-to-upload/
+          retention-days: 7
+
+      - name: Check the new visual baselines for secrets and private words before they are uploaded
+        id: check-baselines
+        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS == 'missing' }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts tests/sample/__screenshots__ TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
 
       - name: Upload new visual baselines
-        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS == 'missing' }}
+        if: ${{ !cancelled() && env.UPDATE_SNAPSHOTS == 'missing' && steps.check-baselines.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: visual-baselines
           path: tests/sample/__screenshots__/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
   mutation-testing:
     name: Mutation testing
@@ -137,13 +157,24 @@ jobs:
       - name: Mutation testing (fails below the break threshold in stryker.config.json)
         run: npm run test:mutation
 
-      - name: Upload the mutation report
+      - name: Check the mutation report for secrets and private words before it is uploaded
+        id: check-mutation-report
         if: ${{ !cancelled() }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts reports/mutation TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Upload the mutation report
+        if: ${{ !cancelled() && steps.check-mutation-report.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: mutation-report
           path: reports/mutation/
-          retention-days: 14
+          retention-days: 7
 
   build-site:
     name: Build the site
@@ -201,6 +232,16 @@ jobs:
       # The upload leaves out hidden files such as .nvmrc, so the version travels as a plain file.
       - name: Write the Node.js version for the publishing job
         run: cp .nvmrc node-version.txt
+
+      # Checked here before the upload too; the publishing job checks it again before it is published.
+      - name: Check the site for secrets and private words before it is uploaded
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts site TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
 
       # The publishing job installs nothing: it gets the site, the check script and the Node.js version here.
       - name: Upload the site for the check before publishing

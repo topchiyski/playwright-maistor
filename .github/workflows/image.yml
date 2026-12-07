@@ -1,0 +1,192 @@
+name: Container image
+
+# Builds the container image from the Dockerfile and runs tests inside it, so the documented command is
+# proven on every push. Publishes nothing. See docs/decisions/0018-container-image.md.
+#   On every push to main, every pull request and every night: build the image, run the self-tests in it (a local shop, never
+#   the public site), then check the image's own files, their names and its build history for secrets.
+#   By hand with run_sample_suite: also the sample suite against Toolshop inside the image, one worker, in
+#   the nightly group, so it never runs beside the nightly run (one run at a time against the shared site).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+    inputs:
+      run_sample_suite:
+        description: 'Also run the sample suite against Toolshop inside the image (one worker)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_TAG: playwright-maistor:ci
+  APPLICATION_FOLDER: /home/pwuser/playwright-maistor
+
+jobs:
+  build-and-self-test:
+    name: Build the image and run the self-tests in it
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc (for the checks outside the image)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check that the image matches the project's versions
+        run: node scripts/check-image-versions.ts
+
+      - name: Set up Docker's image builder (Buildx)
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE_TAG }}
+
+      - name: Show the versions inside the image
+        run: |
+          docker run --rm "$IMAGE_TAG" node --version
+          docker run --rm "$IMAGE_TAG" npm --version
+          docker run --rm "$IMAGE_TAG" npx playwright --version
+          docker run --rm "$IMAGE_TAG" id
+
+      # The documented command with another npm script at its end. The mounted folder must be writable by
+      # the image's non-root user.
+      - name: Run the self-tests in the image
+        run: |
+          mkdir -p image-results
+          chmod a+w image-results
+          docker run --rm --init --ipc=host --env CI=true \
+            --volume "$PWD/image-results:$APPLICATION_FOLDER/test-results" \
+            "$IMAGE_TAG" npm run test:self
+
+      # Everything the Dockerfile adds on top of Playwright's image: the application folder (the repository
+      # and its node_modules) and /usr/local (Node.js). Their names go into a file so names are searched too,
+      # and the build history so a build argument with a secret would be found.
+      - name: Collect the files the image adds, their names and the build history
+        if: ${{ !cancelled() }}
+        run: |
+          container_id="$(docker create "$IMAGE_TAG")"
+          mkdir image-contents
+          docker cp "$container_id:$APPLICATION_FOLDER" image-contents/application
+          docker cp "$container_id:/usr/local" image-contents/usr-local
+          docker rm "$container_id"
+          find image-contents/application image-contents/usr-local -printf '%P\n' > image-file-names.txt
+          mv image-file-names.txt image-contents/file-names.txt
+          docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE_TAG" > image-contents/build-history.txt
+          echo "Collected $(wc -l < image-contents/file-names.txt) names."
+
+      # Secrets are not given to pull requests from forks or to Dependabot; then nothing is checked or uploaded.
+      - name: Find out whether the private word list for the secret check is available
+        id: secret-check-words
+        if: ${{ !cancelled() }}
+        run: echo "available=${{ secrets.SITE_CHECK_TERMS != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the image's files, names and build history for secrets and private words
+        if: ${{ !cancelled() && steps.secret-check-words.outputs.available == 'true' }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts image-contents TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Check the results for secrets and private words before they are uploaded
+        id: check-results
+        if: ${{ !cancelled() && steps.secret-check-words.outputs.available == 'true' }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts image-results TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Upload the self-test results from the image
+        if: ${{ !cancelled() && steps.check-results.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-self-test-results
+          path: image-results/
+          retention-days: 7
+
+  sample-suite-in-image:
+    name: Sample suite on Toolshop inside the image (by hand only)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_sample_suite }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    # The same group as the nightly run: one run at a time against the shared public site.
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc (for the check before the upload)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Docker's image builder (Buildx)
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE_TAG }}
+
+      # The image's default command: the sample suite, Chromium, one worker, no visual checks.
+      - name: Run the sample suite in the image
+        env:
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p image-results
+          chmod a+w image-results
+          docker run --rm --init --ipc=host --env CI=true --env TOOLSHOP_ADMIN_EMAIL --env TOOLSHOP_ADMIN_PASSWORD \
+            --volume "$PWD/image-results:$APPLICATION_FOLDER/test-results" \
+            "$IMAGE_TAG"
+
+      - name: Check the results for secrets and private words before they are uploaded
+        id: check-results
+        if: ${{ !cancelled() }}
+        env:
+          SITE_CHECK_TERMS: ${{ secrets.SITE_CHECK_TERMS }}
+          TOOLSHOP_ADMIN_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_ADMIN_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: node scripts/check-site-for-secrets.ts image-results TOOLSHOP_ADMIN_EMAIL TOOLSHOP_ADMIN_PASSWORD XRAY_CLIENT_ID XRAY_CLIENT_SECRET
+
+      - name: Upload the sample suite results from the image
+        if: ${{ !cancelled() && steps.check-results.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-sample-suite-results
+          path: image-results/
+          retention-days: 7
