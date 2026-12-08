@@ -38,14 +38,10 @@ npm run check                # lint, types, the image version check, unit tests,
 Run one test: `npx playwright test --project=sample-chromium --workers=1 -g "<title>"`.
 Self-tests by tag: `npx playwright test --project=self-test --grep @report` (or `@xray`).
 
-## Where things are
+## Traps the code does not show
 
-- `src/pages/`: page objects. `src/fixtures/`: the fixtures every test uses. `src/api/`: the Toolshop API client.
-- `src/report/`: the run report (statistics, history, rules, pages). `scripts/build-site.ts` builds the published site.
-- `src/xray/` and `scripts/upload-to-xray.ts`: the optional Xray upload (docs/xray.md).
-- `tests/unit/` (Vitest), `tests/self-test/` (local shop), `tests/sample/` (Toolshop), `features/` (Gherkin).
-- `guide/`: the migration guide (VitePress). Its Playwright samples live in `tests/guide/`, between `// #region` markers that the pages include; change a sample there, never in the page. `tests/guide-site/` checks the built guide.
-- `docs/decisions/`: one record per decision, with its reason. Read the record before changing what it decided.
+- The migration guide's Playwright samples live in `tests/guide/`, between `// #region` markers that the guide pages include. Change a sample there, never in the page, because the page only shows the included code.
+- `docs/decisions/` holds one record per decision, with its reason. Read the record before you change what it decided, because the trade-off it records is not visible in the code.
 
 ## Rules, and why
 
