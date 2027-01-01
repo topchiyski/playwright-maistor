@@ -1,3 +1,4 @@
+import { findProductInStock } from '../../../src/api/product-stock';
 import { ApiStatusError } from '../../../src/api/toolshop-api-client';
 import { expect, test } from '../../../src/fixtures/sample-fixtures';
 
@@ -24,7 +25,7 @@ test.describe('Toolshop API', { tag: '@api' }, () => {
     }
   });
 
-  test('a product read by id matches the list', async ({ apiClient }) => {
+  test('a product read by id matches the list, its stock aside', async ({ apiClient }) => {
     const listed = (await apiClient.listProducts(1)).products[0];
     expect(listed).toBeDefined();
     if (listed === undefined) {
@@ -33,7 +34,8 @@ test.describe('Toolshop API', { tag: '@api' }, () => {
 
     const product = await apiClient.getProduct(listed.id);
 
-    expect(product).toEqual(listed);
+    // Everything but the stock: the list can lag behind it, which says nothing about this request.
+    expect(product).toEqual({ ...listed, inStock: product.inStock });
   });
 
   test('brands and categories are listed', async ({ apiClient }) => {
@@ -60,11 +62,8 @@ test.describe('Toolshop API', { tag: '@api' }, () => {
   });
 
   test('a cart can be created, filled, read and deleted', async ({ apiClient }) => {
-    const product = (await apiClient.searchProducts('hammer')).products.find((item) => item.inStock);
-    expect(product, 'an in-stock hammer to put in the cart').toBeDefined();
-    if (product === undefined) {
-      return;
-    }
+    const hammers = (await apiClient.searchProducts('hammer')).products;
+    const product = await findProductInStock(apiClient, hammers.map((hammer) => hammer.id));
     const cartId = await apiClient.createCart();
 
     try {
