@@ -6,7 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
-- Playwright 1.66.0, in the package and in the container image, and Mermaid 13 for the guide's diagrams.
+- Playwright 1.66.1, in the package and in the container image, and Mermaid 13 for the guide's diagrams.
 
 ### Fixed
 

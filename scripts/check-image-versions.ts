@@ -27,7 +27,7 @@ const nodeVersionPattern = /^ARG\s+NODE_VERSION=(\d+\.\d+\.\d+)\s*$/m;
 
 /** Follows the keys into parsed JSON and returns the string found there, if any. */
 function readNestedString(parsedJson: unknown, keys: readonly string[]): string | undefined {
-  let current: unknown = parsedJson;
+  let current = parsedJson;
   for (const key of keys) {
     if (typeof current !== 'object' || current === null) {
       return undefined;

@@ -6,7 +6,7 @@ This guide is for testers and developers who have browser tests in **Selenium We
 
 - **Every Playwright sample runs.** Each one is taken, line for line, from a test file in [`tests/guide/`](https://github.com/topchiyski/playwright-maistor/tree/main/tests/guide). Those tests run on every push, against a small shop that runs on the build machine. If a sample stops working, the push check fails before the guide is published.
 - **The Selenium samples are shown, not run.** Each one follows a page of [Selenium's own documentation](https://www.selenium.dev/documentation/), linked beside it. They show the usual way to do the same thing, not a weak version of it.
-- **Versions:** Playwright 1.66.0 on Node.js 26.14.0. The Selenium side follows the Selenium 4 documentation as read on 7 December 2026.
+- **Versions:** Playwright 1.66.1 on Node.js 26.14.0. The Selenium side follows the Selenium 4 documentation as read on 7 December 2026.
 
 ## How to read it
 
