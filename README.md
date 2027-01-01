@@ -9,28 +9,9 @@
 [![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Ftopchiyski.github.io%2Fplaywright-maistor%2Fmutation%2Fbadge.json)](https://topchiyski.github.io/playwright-maistor/mutation/)
 [![Guide samples](https://img.shields.io/endpoint?url=https%3A%2F%2Ftopchiyski.github.io%2Fplaywright-maistor%2Fguide%2Fbadge.json)](https://topchiyski.github.io/playwright-maistor/guide/)
 
-*Maistor* (майстор) is Bulgarian for a master craftsman: the person you call when the job has to be done right, and who shows you how it was done.
-
 This is a test framework built with Playwright and TypeScript. It tests a public practice web shop, [Toolshop](https://practicesoftwaretesting.com), through its pages and its API. It also tests itself, like any other product.
 
-## What it shows
-
-- **UI, API and end to end tests**, with page objects and a typed API client. End to end tests set up through the API and check through the UI.
-- **Three browsers**: Chromium, Firefox and WebKit every night.
-- **Business flows in plain language** (Gherkin, with playwright-bdd) on the same page objects and fixtures as the code tests.
-- **Fixtures** that give each test what it needs: pages, an API client, and a fresh customer account that is deleted after the test.
-- **Visual checks** with Playwright's own screenshot comparison, run in CI only.
-- **Network control**: third-party trackers are blocked and counted in every test.
-- **A run report beside the standard one**: health at a glance, flaky tests, where the time goes, trends across nights, and findings from named rules. Every number is computed from the run's files.
-- **Results ready for Xray**, as JUnit XML and Cucumber JSON, with an optional uploader.
-- **A framework that tests itself**: unit tests that never use the network, framework tests against a small shop served on your own machine, and mutation testing that checks the unit tests catch real faults.
-- **Strict code**: strict TypeScript, full names enforced by lint rules, no warnings allowed.
-- **CI on GitHub Actions**: fast checks on every push, the full suite every night, and the reports published to GitHub Pages after a check for secrets.
-- **Ready for AI coding agents**: Claude Code's project files, Playwright's test agents and browser servers, and a dev container for Codespaces.
-- **A migration guide from Selenium**: the same ideas in Selenium WebDriver (Java) and Playwright Test (TypeScript), side by side. Every Playwright sample in it is a test that runs on every push.
-- **Decision records** for every trade-off, in [docs/decisions](docs/decisions).
-
-## Run it in minutes
+## Start here
 
 You need [Node.js 26](https://nodejs.org) (the LTS line; `.nvmrc` names the exact version) and Git.
 
@@ -87,7 +68,30 @@ docker run --rm --init --ipc=host --volume "$PWD/results:/home/pwuser/playwright
 
 On Linux, make the folder writable for the image's user first: `chmod a+w results`. To delete the test accounts, add `--env-file .env`. Why it is built this way: [decision 0018](docs/decisions/0018-container-image.md).
 
-## Reports
+## What's inside
+
+- **UI, API and end to end tests**, with page objects and a typed API client. End to end tests set up through the API and check through the UI.
+- **Three browsers**: Chromium, Firefox and WebKit every night.
+- **Business flows in plain language** (Gherkin, with playwright-bdd) on the same page objects and fixtures as the code tests.
+- **Fixtures** that give each test what it needs: pages, an API client, and a fresh customer account that is deleted after the test.
+- **Visual checks** with Playwright's own screenshot comparison, run in CI only.
+- **Network control**: third-party trackers are blocked and counted in every test.
+- **A run report beside the standard one**: health at a glance, flaky tests, where the time goes, trends across nights, and findings from named rules. Every number is computed from the run's files.
+- **Results ready for Xray**, as JUnit XML and Cucumber JSON, with an optional uploader.
+- **A framework that tests itself**: unit tests that never use the network, framework tests against a small shop served on your own machine, and mutation testing that checks the unit tests catch real faults.
+- **Strict code**: strict TypeScript, full names enforced by lint rules, no warnings allowed.
+- **CI on GitHub Actions**: fast checks on every push, the full suite every night, and the reports published to GitHub Pages after a check for secrets.
+- **Ready for AI coding agents**: Claude Code's project files, Playwright's test agents and browser servers, and a dev container for Codespaces.
+- **A migration guide from Selenium**: the same ideas in Selenium WebDriver (Java) and Playwright Test (TypeScript), side by side. Every Playwright sample in it is a test that runs on every push.
+- **Decision records** for every trade-off, in [docs/decisions](docs/decisions).
+
+## How it is tested
+
+The fast checks run on every push and every pull request, and the full suite runs every night, on three browsers.
+
+Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 7 days, after the same check for secrets.
+
+Visual checks run only in CI, on Linux. A local run leaves them out.
 
 Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topchiyski.github.io/playwright-maistor/):
 
@@ -99,10 +103,6 @@ Last night's full run, at [topchiyski.github.io/playwright-maistor](https://topc
 
 [From Selenium to Playwright](https://topchiyski.github.io/playwright-maistor/guide/) is a guide for teams with Selenium WebDriver tests in Java. It starts with whether to move at all, then a strategy and steps, then one page per concept: locating elements, waiting, assertions, setup and teardown, page objects, API calls, running in parallel and reports. Every Playwright sample comes from [tests/guide](tests/guide) and runs on every push; the Selenium samples are shown, not run, and each links Selenium's documentation. Build and read it on your machine with `npm run guide:dev`. Why it is built this way: [decision 0019](docs/decisions/0019-migration-guide.md).
 
-Every CI run also keeps its HTML report, JUnit XML and failure traces as artifacts for 7 days, after the same check for secrets.
-
-Visual checks run only in CI, on Linux. A local run leaves them out.
-
 ## Learn more
 
 - [Getting started](docs/getting-started.md): set up, run, read a report.
@@ -112,6 +112,10 @@ Visual checks run only in CI, on Linux. A local run leaves them out.
 - [Working with AI agents](docs/ai-agents.md): Claude Code, the test agents and the browser servers.
 - [Decision records](docs/decisions): why each choice was made.
 - [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md), [Security policy](SECURITY.md).
+
+## About the name
+
+*Maistor* (майстор) is Bulgarian for a master craftsman: the person you call when the job has to be done right, and who shows you how it was done.
 
 ## About the author
 
