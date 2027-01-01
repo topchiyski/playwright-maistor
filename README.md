@@ -1,3 +1,5 @@
+<img src="docs/assets/maistor-banner.svg" alt="playwright-maistor: a folding ruler in the shape of the letter M. Measure three times, cut once." width="100%">
+
 # playwright-maistor
 
 **The last Playwright framework you'll need to study.**
