@@ -98,7 +98,7 @@ describe('the report page', () => {
         repositoryAddress: 'https://github.com/example/repository',
         themeStyles: '',
       });
-      return (/<p class="quiet small">(Nightly runs only[^]*?)<\/p>/.exec(reportHtml)?.[1] ?? '').replaceAll(/<[^>]+>/g, '');
+      return (/<p class="quiet small">(Nightly runs only[^]*?)<\/p>/.exec(reportHtml)?.[1] ?? '').split(/<[^>]+>/).join('');
     };
     const handRunsSentence = ' Runs started by hand are kept in the history but left out of the trends.';
     expect(trendsIntroduction(0)).toBe(`Nightly runs only, based on 0 runs so far.${handRunsSentence}`);
@@ -109,7 +109,7 @@ describe('the report page', () => {
   });
 
   test('loads nothing from outside the page', () => {
-    expect(html).not.toMatch(/<script|@import|src="http|<link[^>]+href="http/);
+    expect(html).not.toMatch(/<script|@import|src="http|<link[^>]+href="http/i);
     expect(html).toContain('<link rel="icon" href="data:,">');
   });
 });

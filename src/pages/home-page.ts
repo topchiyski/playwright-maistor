@@ -8,7 +8,7 @@ export class HomePage {
   public readonly searchBox: Locator;
   public readonly searchButton: Locator;
   public readonly productCards: Locator;
-  /** Cards without the "Out of stock" label. The shop's stock is shared and changes, so never assume a product has it. */
+  /** Cards without the "Out of stock" label. The label can lag behind, so check the product itself (src/api/product-stock.ts). */
   public readonly inStockProductCards: Locator;
   public readonly productNames: Locator;
   readonly #page: Page;
@@ -23,10 +23,11 @@ export class HomePage {
     this.productNames = page.getByTestId('product-name');
   }
 
-  /** The name of the first product on the page that is in stock, trimmed. */
-  public async firstInStockProductName(): Promise<string> {
-    const productName = await this.inStockProductCards.first().getByTestId('product-name').textContent();
-    return productName?.trim() ?? '';
+  /** The ids of the products the page shows as in stock, in page order. */
+  public async inStockProductIds(): Promise<string[]> {
+    const cards = await this.inStockProductCards.all();
+    const testIds = await Promise.all(cards.map((card) => card.getAttribute('data-test')));
+    return testIds.map((testId) => (testId ?? '').replace(/^product-/, ''));
   }
 
   public async open(): Promise<void> {
