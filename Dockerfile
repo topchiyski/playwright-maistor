@@ -8,7 +8,7 @@
 #
 # The base is Playwright's own image for the exact Playwright version in package.json, on Ubuntu 26.04 LTS.
 # scripts/check-image-versions.ts fails the push checks when the two disagree.
-FROM mcr.microsoft.com/playwright:v1.65.2-resolute@sha256:c424a656aef80684464f8cf7d7b44317454ebe9899aeb231fc887767fcb28fab
+FROM mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b
 
 # The base image installs whichever Node.js 26 release was newest on the day it was built. This project
 # pins an exact release (.nvmrc), and npm ci refuses any other, so the exact release is installed from

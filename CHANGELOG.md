@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- Playwright 1.66.0, in the package and in the container image, and Mermaid 13 for the guide's diagrams.
+
 ### Fixed
 
 - The nightly run failed on 29 December 2026 when the shop's list showed a sold out product as in stock. The tests now ask the product itself before they use it.
