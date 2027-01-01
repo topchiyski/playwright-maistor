@@ -113,10 +113,20 @@ Visual checks run only in CI, on Linux. A local run leaves them out.
 - [Decision records](docs/decisions): why each choice was made.
 - [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md), [Security policy](SECURITY.md).
 
-## Author
+## About the author
 
-Built by Stoyan Topchiyski: [LinkedIn](https://www.linkedin.com/in/stoyan-topchiyski/) and [GitHub](https://github.com/topchiyski).
+I'm **Stoyan Topchiyski**, a test automation engineer and the creator of [**Kalinka**](https://github.com/topchiyski/kalinka), a free, open source place to learn testing.
+
+Questions, ideas, or something I got wrong? Write to me on [LinkedIn](https://www.linkedin.com/in/stoyan-topchiyski/). All my work and all my accounts are on [my GitHub page](https://github.com/topchiyski).
+
+**More of my repositories**
+
+<p>
+  <a href="https://github.com/topchiyski/istqb-hello-world"><img src="https://raw.githubusercontent.com/topchiyski/istqb-hello-world/main/docs/assets/istqb-hello-world-banner.svg" width="32%" alt="testing hello world"></a>
+  <a href="https://github.com/topchiyski/java-httpclient"><img src="https://raw.githubusercontent.com/topchiyski/java-httpclient/main/docs/assets/java-httpclient-banner.svg" width="32%" alt="built-in httpclient"></a>
+  <a href="https://github.com/topchiyski/var-good-bad-ugly"><img src="https://raw.githubusercontent.com/topchiyski/var-good-bad-ugly/main/docs/assets/var-good-bad-ugly-banner.svg" width="32%" alt="var: good, bad, ugly"></a>
+</p>
 
 ## License
 
-[MIT](LICENSE)
+This project is licensed under the [MIT License](LICENSE).
