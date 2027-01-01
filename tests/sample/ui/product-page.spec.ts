@@ -1,3 +1,4 @@
+import { findProductInStock } from '../../../src/api/product-stock';
 import { expect, test } from '../../../src/fixtures/sample-fixtures';
 
 // Rewritten from the test agents' recorded example: the plan is specs/product-page.md, scenarios 1.1,
@@ -7,12 +8,14 @@ test.describe('product page', { tag: '@ui' }, () => {
   test('a product page shows the name and price from its home page card, and add to cart is enabled', async ({
     homePage,
     productPage,
+    apiClient,
   }) => {
     await homePage.open();
-    // A product out of stock has add to cart turned off, and the shop's stock changes, so pick one in stock.
-    const firstCard = homePage.inStockProductCards.first();
-    const productName = (await firstCard.getByTestId('product-name').textContent())?.trim() ?? '';
-    const cardPrice = (await firstCard.getByTestId('product-price').textContent())?.trim() ?? '';
+    // A product out of stock has add to cart turned off, and the home page can lag behind, so ask the product itself.
+    const product = await findProductInStock(apiClient, await homePage.inStockProductIds());
+    const card = homePage.productCard(product.name);
+    const productName = (await card.getByTestId('product-name').textContent())?.trim() ?? '';
+    const cardPrice = (await card.getByTestId('product-price').textContent())?.trim() ?? '';
     expect(productName).not.toBe('');
     expect(cardPrice).not.toBe('');
 

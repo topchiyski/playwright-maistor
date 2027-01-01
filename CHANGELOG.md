@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- The nightly run failed on 29 December 2026 when the shop's list showed a sold out product as in stock. The tests now ask the product itself before they use it.
+- The nightly run tries the publishing step a second time when GitHub Pages cannot find the site it was just given, as on 22 December 2026.
+- Known security problems in older copies of `vite`, `esbuild` and `minimatch` that VitePress and Stryker bring in: two overrides in `package.json` give them the fixed versions.
 - The docs said the published container image starts private. The first publish, 0.3.0, came out public, and it stays public. Records 0017 and 0018, the architecture page and the roadmap now say so, and the README shows how to pull it.
 
 ## [0.3.0] - 2026-12-07

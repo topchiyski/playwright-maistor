@@ -14,6 +14,12 @@ test.describe('page objects on the local shop', () => {
     ]);
   });
 
+  test('the home page gives the ids of the products it shows as in stock', async ({ homePage }) => {
+    await homePage.open();
+
+    expect(await homePage.inStockProductIds()).toEqual(['local-01', 'local-02', 'local-03', 'local-04']);
+  });
+
   test('a search shows only the matching products', async ({ homePage }) => {
     await homePage.open();
 
