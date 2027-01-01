@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 
+import { findProductInStock } from '../../src/api/product-stock';
 import { Given, Then, When } from './business-flow-fixtures';
 
 // Steps for a guest in the shop. Each step is a thin call into the page objects in src/pages.
@@ -22,10 +23,9 @@ Then('every product shown has {string} in its name', async ({ homePage }, search
   }
 });
 
-When('they open the first product in stock', async ({ homePage }) => {
-  const productName = await homePage.firstInStockProductName();
-  expect(productName).not.toBe('');
-  await homePage.openProduct(productName);
+When('they open the first product in stock', async ({ homePage, apiClient }) => {
+  const product = await findProductInStock(apiClient, await homePage.inStockProductIds());
+  await homePage.openProduct(product.name);
 });
 
 When('they add {int} of it to the cart', async ({ productPage }, quantity: number) => {

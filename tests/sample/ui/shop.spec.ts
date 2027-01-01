@@ -1,3 +1,4 @@
+import { findProductInStock } from '../../../src/api/product-stock';
 import { expect, test } from '../../../src/fixtures/sample-fixtures';
 
 // User interface flows on the public sample site. Third-party trackers are blocked by an automatic fixture.
@@ -32,18 +33,18 @@ test.describe('shop user interface', { tag: '@ui' }, () => {
     homePage,
     productPage,
     cartPage,
+    apiClient,
   }) => {
     await homePage.open();
-    const productName = await homePage.firstInStockProductName();
-    expect(productName).not.toBe('');
-    await homePage.openProduct(productName);
+    const product = await findProductInStock(apiClient, await homePage.inStockProductIds());
+    await homePage.openProduct(product.name);
 
     await productPage.addToCart(1);
 
     await expect(productPage.addedToCartMessage.first()).toBeVisible();
     await expect(productPage.navigation.cartQuantity).toHaveText('1');
     await cartPage.open();
-    await expect(cartPage.productTitles).toHaveText([productName]);
+    await expect(cartPage.productTitles).toHaveText([product.name]);
   });
 
   test('a wrong password keeps the visitor signed out', async ({ loginPage, page }) => {
